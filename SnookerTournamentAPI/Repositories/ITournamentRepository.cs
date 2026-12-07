@@ -4,7 +4,7 @@ namespace SnookerTournamentAPI.Repositories
 {
     public interface ITournamentRepository
     {
-        Task<List<Tournament>> GetAllAsync();
+        Task<List<Tournament>> GetAllAsync();// ? = här ställs frågorna till databasen
         Task<Tournament?> GetByIdAsync(int id);
 
         Task<bool> IsPlayerRegisteredAsync(int tournamentId, int playerId);

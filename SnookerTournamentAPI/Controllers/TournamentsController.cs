@@ -55,7 +55,7 @@ namespace SnookerTournamentAPI.Controllers
                 RegistrationResult.PlayerNotFound =>
                     NotFound("Spelaren finns inte."),
 
-                RegistrationResult.TournamentNotFound =>
+                RegistrationResult.TournamentNotFound => // => är i detta fall inte lambda utan innebär "blir"
                     NotFound("Turneringen finns inte."),
 
                 RegistrationResult.AlreadyRegistered =>
@@ -85,7 +85,7 @@ namespace SnookerTournamentAPI.Controllers
             var matches =
                 await _tournamentService.DrawMatchesAsync(id);
 
-            // här har vi ett serverfel tills DrawMatchesAsync implementerats.
+            // TODO JILL: här har vi ett serverfel tills DrawMatchesAsync implementerats (KRAV-07).
             return Ok(matches);
         }
     }
