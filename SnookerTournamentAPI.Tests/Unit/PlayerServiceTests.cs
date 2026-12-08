@@ -93,9 +93,6 @@ public class PlayerServiceTests
     }
 }
 
-//playerRepositoryMock.Verify(
-//    repository => repository.AddAsync(It.IsAny<Player>()),
-//            Times.Never);
 
 // Arrange
 
