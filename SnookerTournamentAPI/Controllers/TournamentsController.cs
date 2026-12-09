@@ -1,8 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using SnookerTournamentAPI.Data;
-using SnookerTournamentAPI.Models;
+﻿using Microsoft.AspNetCore.Mvc;
 using SnookerTournamentAPI.Services;
 using SnookerTournamentAPI.Services.Results;
 
