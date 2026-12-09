@@ -26,10 +26,8 @@ namespace SnookerTournamentAPI.Services
 
         public async Task<CreatePlayerResult> CreateAsync(Player player)
         {
-            // TODO KRAV-01:
-            // Förhindra registrering av samma e-postadress.
+            // KRAV-01: förhindra registrering av samma e-postadress.
             // Hantera även misslyckad registrering på lämpligt sätt.
-
             // LÄR: ToLowerInvariant = små bokstäver med samma regler oavsett datorns språk, så att Strong@ och strong@ blir samma e-post.
             player.Email = player.Email.ToLowerInvariant();
 

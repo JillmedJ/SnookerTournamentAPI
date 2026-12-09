@@ -8,8 +8,10 @@ namespace SnookerTournamentAPI.Tests.Unit;
 
 public class PlayerServiceTests
 {
-    // KRAV-01: Två spelare får inte registreras med samma e-postadress.
+    // LÄR: (föreslagen struktur för ordning för läsbarheten: 1 consts, 2 new Mock (ta fram stuntmannen), 3 .Setup (instruera stuntmannen), 4 new PlayerService (ge stuntmannen till servicen), 5 New PLayer (testdatan som ska in i Act))
+
     // Test 1
+    // KRAV-01: Två spelare får inte registreras med samma e-postadress.
     // LÄR: Testnamn = Metod_Situation_Förväntat (PP 02).
     [Fact]
     public async Task CreateAsync_EmailAlreadyExists_DoesNotAddPlayer()
@@ -54,17 +56,16 @@ public class PlayerServiceTests
     }
 
     // Test 2
+    // KRAV-01: En ny e-post ger Success och spelaren sparas.
     [Fact]
     public async Task CreateAsync_UniqueEmail_AddsPlayer()
     {
         // Arrange
-        // LÄR: (föreslagen struktur för ordning för läsbarheten: 1 consts, 2 new Mock (ta fram stuntmannen), 3 .Setup (instruera stuntmannen), 4 new PlayerService (ge stuntmannen till servicen), 5 New PLayer (testdatan som ska in i Act))
-
         // LÄR: const = samma värde på båda ställena, så att Setup och spelaren alltid matchar + bra med const eftersom iom det blir färre tillfällen för felstavningar
         const string email = "nanna@test.com";
 
         // LÄR: Mocken skapas före servicen, eftersom servicen behöver mocken i sin konstruktor
-        var playerRepositoryMock = new Mock<IPlayerRepository>(); 
+        var playerRepositoryMock = new Mock<IPlayerRepository>();
 
         // LÄR: Setup måste vara klar innan Act
         playerRepositoryMock
@@ -74,7 +75,7 @@ public class PlayerServiceTests
         var playerService = new PlayerService(playerRepositoryMock.Object);
 
         // LÄR: Testdata hör till Arrange: en spelare med en e-post som inte finns.
-        var player = new Player 
+        var player = new Player
         {
             FirstName = "Nanna",
             LastName = "Nannadotter",
@@ -84,25 +85,22 @@ public class PlayerServiceTests
         // Act
         // LÄR: Anropa metoden på OBJEKTET (playerService), inte på namnrymden eller klassen.
         // LÄR: await eftersom CreateAsync är asynkron. Svaret sparas i result och kontrolleras i Assert.
-
         var result = await playerService.CreateAsync(player);
 
-        //Assert
+        // Assert
         Assert.Equal(CreatePlayerResult.Success, result);
 
         playerRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Player>()),
-                Times.Once
-            );
+            Times.Once);
     }
 
     // Test 3
-    // KRAV-01. När e-posten redan finns ska CreateAsync svara EmailAlreadyExists
+    // KRAV-01: När e-posten redan finns ska CreateAsync svara EmailAlreadyExists
     [Fact]
     public async Task CreateAsync_EmailAlreadyExists_ReturnsEmailAlreadyExists()
     {
         // Arrange
-
         const string email = "minna@test.com";
 
         var playerRepositoryMock = new Mock<IPlayerRepository>();
@@ -123,8 +121,7 @@ public class PlayerServiceTests
         // Act
         var result = await playerService.CreateAsync(player);
 
-        //Assert
-
+        // Assert
         Assert.Equal(CreatePlayerResult.EmailAlreadyExists, result);
     }
 
@@ -144,6 +141,7 @@ public class PlayerServiceTests
 
         var playerService = new PlayerService(playerRepositoryMock.Object);
 
+        // Medvetet stort S: det är det här testet handlar om.
         var player = new Player
         {
             FirstName = "Jill",
@@ -152,17 +150,9 @@ public class PlayerServiceTests
         };
 
         // Act
-
         var result = await playerService.CreateAsync(player);
 
-        //Assert
+        // Assert
         Assert.Equal(CreatePlayerResult.EmailAlreadyExists, result);
     }
 }
-
-
-// Arrange
-
-// Act
-
-//Assert
