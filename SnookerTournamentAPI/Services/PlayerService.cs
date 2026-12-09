@@ -30,6 +30,9 @@ namespace SnookerTournamentAPI.Services
             // Förhindra registrering av samma e-postadress.
             // Hantera även misslyckad registrering på lämpligt sätt.
 
+            // LÄR: ToLowerInvariant = små bokstäver med samma regler oavsett datorns språk, så att Strong@ och strong@ blir samma e-post.
+            player.Email = player.Email.ToLowerInvariant();
+
             // KRAV-01: fråga repositoryt om e-posten redan finns
             if (await _repository.EmailExistsAsync(player.Email))
             {

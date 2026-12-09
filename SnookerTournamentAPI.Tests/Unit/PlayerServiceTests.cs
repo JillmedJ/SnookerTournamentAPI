@@ -15,6 +15,8 @@ public class PlayerServiceTests
     public async Task CreateAsync_EmailAlreadyExists_DoesNotAddPlayer()
     {
         // Arrange
+        const string email = "strong@test.com";
+
         // LÄR: 1. Mocken = en låtsasversion av IPlayerRepository, "stuntmannen" (PP 05 bild 7, 9).
         // LÄR:    Ingen databas behövs, mocken svarar det vi bestämmer.
         var playerRepositoryMock = new Mock<IPlayerRepository>();
@@ -23,7 +25,7 @@ public class PlayerServiceTests
         // LÄR:    svara true", alltså e-posten finns redan i systemet (PP 05 bild 13).
         // LÄR:    ReturnsAsync eftersom metoden är asynkron (returnerar Task<bool>).
         playerRepositoryMock
-            .Setup(repository => repository.EmailExistsAsync("Strong@test.com"))
+            .Setup(repository => repository.EmailExistsAsync(email))
             .ReturnsAsync(true);
 
         // LÄR: 3. .Object = själva låtsasobjektet som skickas in i servicen (PP 05 bild 10).
@@ -35,7 +37,7 @@ public class PlayerServiceTests
         {
             FirstName = "Jill",
             LastName = "Strong",
-            Email = "Strong@test.com"
+            Email = email
         };
 
         // Act
