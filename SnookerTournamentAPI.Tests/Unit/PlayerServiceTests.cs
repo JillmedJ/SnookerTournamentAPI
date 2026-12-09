@@ -8,7 +8,7 @@ namespace SnookerTournamentAPI.Tests.Unit;
 
 public class PlayerServiceTests
 {
-    // KRAV-01: Två spelare får inte registreras med samma e-postadress.
+    // KRAV-01: Två spelare får inte registreras med samma e-postadress. Test 1
     // LÄR: Testnamn = Metod_Situation_Förväntat (PP 02).
     [Fact]
     public async Task CreateAsync_EmailAlreadyExists_DoesNotAddPlayer()
@@ -50,6 +50,7 @@ public class PlayerServiceTests
             Times.Never);
     }
 
+    // Test 2
     [Fact]
     public async Task CreateAsync_UniqueEmail_AddsPlayer()
     {
@@ -90,6 +91,37 @@ public class PlayerServiceTests
             repository => repository.AddAsync(It.IsAny<Player>()),
                 Times.Once
             );
+    }
+
+    // Test 3
+    [Fact]
+    public async Task CreateAsync_EmailAlreadyExists_ReturnsEmailAlreadyExists()
+    {
+        // Arrange
+
+        const string email = "minna@test.com";
+
+        var playerRepositoryMock = new Mock<IPlayerRepository>();
+
+        playerRepositoryMock
+            .Setup(repository => repository.EmailExistsAsync(email))
+            .ReturnsAsync(true);
+
+        var playerService = new PlayerService(playerRepositoryMock.Object);
+
+        var player = new Player
+        {
+            FirstName = "Minna",
+            LastName = "Minnasdotter",
+            Email = email
+        };
+
+        // Act
+        var result = await playerService.CreateAsync(player);
+
+        //Assert
+
+        Assert.Equal(CreatePlayerResult.EmailAlreadyExists, result);
     }
 }
 
