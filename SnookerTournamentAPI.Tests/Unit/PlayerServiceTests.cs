@@ -17,7 +17,7 @@ public class PlayerServiceTests
     public async Task CreateAsync_EmailAlreadyExists_DoesNotAddPlayer()
     {
         // Arrange
-        const string email = "strong@test.com";
+        const string email = "existing@example.com";
 
         // LÄR: 1. Mocken = en låtsasversion av IPlayerRepository, "stuntmannen" (PP 05 bild 7, 9).
         // LÄR:    Ingen databas behövs, mocken svarar det vi bestämmer.
@@ -62,7 +62,7 @@ public class PlayerServiceTests
     {
         // Arrange
         // LÄR: const = samma värde på båda ställena, så att Setup och spelaren alltid matchar + bra med const eftersom iom det blir färre tillfällen för felstavningar
-        const string email = "nanna@test.com";
+        const string email = "new@example.com";
 
         // LÄR: Mocken skapas före servicen, eftersom servicen behöver mocken i sin konstruktor
         var playerRepositoryMock = new Mock<IPlayerRepository>();
@@ -101,7 +101,7 @@ public class PlayerServiceTests
     public async Task CreateAsync_EmailAlreadyExists_ReturnsEmailAlreadyExists()
     {
         // Arrange
-        const string email = "minna@test.com";
+        const string email = "existing@example.com";
 
         var playerRepositoryMock = new Mock<IPlayerRepository>();
 
@@ -126,12 +126,12 @@ public class PlayerServiceTests
     }
 
     // Test 4
-    // KRAV-01: Strong@test.com och strong@test.com ska räknas som samma e-post.
+    // KRAV-01: Existing@example.com och existing@example.com ska räknas som samma e-post.
     [Fact]
     public async Task CreateAsync_EmailWithDifferentCase_ReturnsEmailAlreadyExists()
     {
         // Arrange
-        const string email = "strong@test.com";
+        const string email = "existing@example.com";
 
         var playerRepositoryMock = new Mock<IPlayerRepository>();
 
@@ -146,7 +146,7 @@ public class PlayerServiceTests
         {
             FirstName = "Jill",
             LastName = "Strong",
-            Email = "Strong@test.com"
+            Email = "Existing@example.com"
         };
 
         // Act
