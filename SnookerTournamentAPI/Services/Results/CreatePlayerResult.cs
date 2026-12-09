@@ -1,4 +1,4 @@
-namespace SnookerTournamentAPI.Services;
+namespace SnookerTournamentAPI.Services.Results;
 
 public enum CreatePlayerResult // för skapande av player
 {

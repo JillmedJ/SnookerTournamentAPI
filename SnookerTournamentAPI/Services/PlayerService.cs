@@ -2,6 +2,7 @@
 using SnookerTournamentAPI.Data;
 using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
+using SnookerTournamentAPI.Services.Results;
 
 namespace SnookerTournamentAPI.Services
 {

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using SnookerTournamentAPI.Data;
 using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Services;
+using SnookerTournamentAPI.Services.Results;
 
 namespace SnookerTournamentAPI.Controllers
 {

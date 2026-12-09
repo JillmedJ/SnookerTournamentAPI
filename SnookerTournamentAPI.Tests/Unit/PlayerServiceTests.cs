@@ -2,7 +2,7 @@ using Moq;
 using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
 using SnookerTournamentAPI.Services;
-
+using SnookerTournamentAPI.Services.Results;
 
 namespace SnookerTournamentAPI.Tests.Unit;
 
