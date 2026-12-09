@@ -1,4 +1,5 @@
 ﻿using SnookerTournamentAPI.Models;
+using SnookerTournamentAPI.Services.Results;
 
 namespace SnookerTournamentAPI.Services
 {
@@ -6,6 +7,6 @@ namespace SnookerTournamentAPI.Services
     {
         Task<List<Player>> GetAllAsync();
         Task<Player?> GetByIdAsync(int id);
-        Task<Player> CreateAsync(Player player);
+        Task<CreatePlayerResult> CreateAsync(Player player);
     }
 }
