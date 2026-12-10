@@ -217,16 +217,44 @@ public class PlayerServiceTests
     }
 
     // Test 7
-    // KRAV-02:
+    // KRAV-02: Alla spelare kan hämtas.
     [Fact]
     public async Task GetAllAsync_PlayersExist_ReturnsAllPlayers()
     {
         // Arrange
 
+        // LÄR: new List<Player> { ... } = samlingsinitierare (collection initializer).
+        // LÄR: Varje element inuti är en vanlig objektinitierare: new Player { ... }.
+        // LÄR: Elementen skiljs åt med kommatecken.
+        var expectedPlayers = new List<Player>
+        {
+            new Player 
+            {
+                FirstName = "Minna",
+                LastName = "Minnasdotter",
+                Email = "minna@example.com"
+            },
+            new Player
+            {   
+                FirstName = "Nanna",
+                LastName = "Nannasdotter",
+                Email = "nanna@example.com" 
+            }
+        };
+
+        var playerRepositoryMock = new Mock<IPlayerRepository>();
+
+        playerRepositoryMock
+            .Setup(repository => repository.GetAllAsync())
+            .ReturnsAsync(expectedPlayers);
+
+        var playerService = new PlayerService(playerRepositoryMock.Object);
 
         // Act
+        var actualPlayers = await playerService.GetAllAsync();
 
         // Assert
+        Assert.Equal(expectedPlayers, actualPlayers);
     }
 
 
