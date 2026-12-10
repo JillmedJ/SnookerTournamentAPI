@@ -8,7 +8,7 @@ namespace SnookerTournamentAPI.Tests.Unit;
 
 public class PlayerServiceTests
 {
-    // LÄR: (föreslagen struktur för ordning för läsbarheten: 1 consts, 2 new Mock (ta fram stuntmannen), 3 .Setup (instruera stuntmannen), 4 new PlayerService (ge stuntmannen till servicen), 5 New PLayer (testdatan som ska in i Act))
+    // LÄR: Ordning i Arrange: 1 const, 2 testdata som Setup svarar med, 3 new Mock (ta fram stuntmannen), 4 .Setup (instruera stuntmannen), 5 new PlayerService (ge stuntmannen till servicen), 6 testdata som skickas in i Act. Regel: allt måste vara skapat innan det används.
 
     // Test 1
     // KRAV-01: Två spelare får inte registreras med samma e-postadress.
@@ -17,7 +17,7 @@ public class PlayerServiceTests
     public async Task CreateAsync_EmailAlreadyExists_DoesNotAddPlayer()
     {
         // Arrange
-        const string email = "existing@example.com";
+        const string existingEmail = "existing@example.com";
 
         // LÄR: 1. Mocken = en låtsasversion av IPlayerRepository, "stuntmannen" (PP 05 bild 7, 9).
         // LÄR:    Ingen databas behövs, mocken svarar det vi bestämmer.
@@ -27,7 +27,7 @@ public class PlayerServiceTests
         // LÄR:    svara true", alltså e-posten finns redan i systemet (PP 05 bild 13).
         // LÄR:    ReturnsAsync eftersom metoden är asynkron (returnerar Task<bool>).
         playerRepositoryMock
-            .Setup(repository => repository.EmailExistsAsync(email))
+            .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
 
         // LÄR: 3. .Object = själva låtsasobjektet som skickas in i servicen (PP 05 bild 10).
@@ -39,7 +39,7 @@ public class PlayerServiceTests
         {
             FirstName = "Jill",
             LastName = "Strong",
-            Email = email
+            Email = existingEmail
         };
 
         // Act
@@ -62,14 +62,14 @@ public class PlayerServiceTests
     {
         // Arrange
         // LÄR: const = samma värde på båda ställena, så att Setup och spelaren alltid matchar + bra med const eftersom iom det blir färre tillfällen för felstavningar
-        const string email = "new@example.com";
+        const string newEmail = "new@example.com";
 
         // LÄR: Mocken skapas före servicen, eftersom servicen behöver mocken i sin konstruktor
         var playerRepositoryMock = new Mock<IPlayerRepository>();
 
         // LÄR: Setup måste vara klar innan Act
         playerRepositoryMock
-            .Setup(repository => repository.EmailExistsAsync(email))
+            .Setup(repository => repository.EmailExistsAsync(newEmail))
             .ReturnsAsync(false);
 
         var playerService = new PlayerService(playerRepositoryMock.Object);
@@ -79,16 +79,16 @@ public class PlayerServiceTests
         {
             FirstName = "Nanna",
             LastName = "Nannadotter",
-            Email = email
+            Email = newEmail
         };
 
         // Act
         // LÄR: Anropa metoden på OBJEKTET (playerService), inte på namnrymden eller klassen.
         // LÄR: await eftersom CreateAsync är asynkron. Svaret sparas i result och kontrolleras i Assert.
-        var result = await playerService.CreateAsync(player);
+        var actualResult = await playerService.CreateAsync(player);
 
         // Assert
-        Assert.Equal(CreatePlayerResult.Success, result);
+        Assert.Equal(CreatePlayerResult.Success, actualResult);
 
         playerRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Player>()),
@@ -101,12 +101,12 @@ public class PlayerServiceTests
     public async Task CreateAsync_EmailAlreadyExists_ReturnsEmailAlreadyExists()
     {
         // Arrange
-        const string email = "existing@example.com";
+        const string existingEmail = "existing@example.com";
 
         var playerRepositoryMock = new Mock<IPlayerRepository>();
 
         playerRepositoryMock
-            .Setup(repository => repository.EmailExistsAsync(email))
+            .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
 
         var playerService = new PlayerService(playerRepositoryMock.Object);
@@ -115,14 +115,14 @@ public class PlayerServiceTests
         {
             FirstName = "Minna",
             LastName = "Minnasdotter",
-            Email = email
+            Email = existingEmail
         };
 
         // Act
-        var result = await playerService.CreateAsync(player);
+        var actualResult = await playerService.CreateAsync(player);
 
         // Assert
-        Assert.Equal(CreatePlayerResult.EmailAlreadyExists, result);
+        Assert.Equal(CreatePlayerResult.EmailAlreadyExists, actualResult);
     }
 
     // Test 4
@@ -131,12 +131,12 @@ public class PlayerServiceTests
     public async Task CreateAsync_EmailWithDifferentCase_ReturnsEmailAlreadyExists()
     {
         // Arrange
-        const string email = "existing@example.com";
+        const string existingEmail = "existing@example.com";
 
         var playerRepositoryMock = new Mock<IPlayerRepository>();
 
         playerRepositoryMock
-            .Setup(repository => repository.EmailExistsAsync(email))
+            .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
 
         var playerService = new PlayerService(playerRepositoryMock.Object);
@@ -150,10 +150,10 @@ public class PlayerServiceTests
         };
 
         // Act
-        var result = await playerService.CreateAsync(player);
+        var actualResult = await playerService.CreateAsync(player);
 
         // Assert
-        Assert.Equal(CreatePlayerResult.EmailAlreadyExists, result);
+        Assert.Equal(CreatePlayerResult.EmailAlreadyExists, actualResult);
     }
 
     // Test 5
