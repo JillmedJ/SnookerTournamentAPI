@@ -155,4 +155,64 @@ public class PlayerServiceTests
         // Assert
         Assert.Equal(CreatePlayerResult.EmailAlreadyExists, result);
     }
+
+    // Test 5
+    // KRAV-02: En spelare kan hämtas med sitt id.
+    [Fact]
+    public async Task GetByIdAsync_ExistingId_ReturnsPlayer()
+    {
+        // Arrange
+        // LÄR: använd const för de variabler som upprepas
+        const int playerId = 3;
+
+        // LÄR: mockPlayer innan new Mock för att den ska kunna användas i setupen.
+        // LÄR: expectedPlayer skapas före mocken, eftersom Setup ska svara med den.
+        var expectedPlayer = new Player
+        {
+            Id = playerId,
+            FirstName = "Minna",
+            LastName = "Minnasdotter",
+            Email = "id@example.com"
+        };
+
+        var playerRepositoryMock = new Mock<IPlayerRepository>();
+
+        playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(playerId))
+            .ReturnsAsync(expectedPlayer);
+
+        var playerService = new PlayerService(playerRepositoryMock.Object);
+
+        // Act
+        var result = await playerService.GetByIdAsync(playerId);
+
+        // Assert
+        Assert.Equal(expectedPlayer, result);
+    }
+
+    // Test 6
+    // KRAV-02:
+    [Fact]
+    public async Task GetByIdAsync_NonExistingID_Returns404()
+    {
+        // Arrange
+
+        // Act
+
+        // Assert
+    }
+
+    // Test 7
+    // KRAV-02:
+    [Fact]
+    public async Task GetAllAsync_PlayersExist_ReturnsAllPlayers()
+    {
+        // Arrange
+
+        // Act
+
+        // Assert
+    }
+
+
 }
