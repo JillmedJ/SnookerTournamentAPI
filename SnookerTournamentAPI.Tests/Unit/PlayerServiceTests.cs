@@ -8,7 +8,23 @@ namespace SnookerTournamentAPI.Tests.Unit;
 
 public class PlayerServiceTests
 {
-    // LÄR: Ordning i Arrange: 1 const, 2 testdata som Setup svarar med, 3 new Mock (ta fram stuntmannen), 4 .Setup (instruera stuntmannen), 5 new PlayerService (ge stuntmannen till servicen), 6 testdata som skickas in i Act. Regel: allt måste vara skapat innan det används.
+    // LÄR: fält = variabler som hela testklassen når. readonly = sätts bara i konstruktorn.
+    private readonly Mock<IPlayerRepository> _playerRepositoryMock;
+    private readonly PlayerService _playerService;
+
+    // LÄR: konstruktorn körs före VARJE test, eftersom xUnit skapar en ny instans per test.
+    public PlayerServiceTests()
+    {
+        // LÄR: Mocken = en låtsasversion av IPlayerRepository, "stuntmannen" (PP 05 bild 7, 9).
+        // LÄR:    Ingen databas behövs, mocken svarar det vi bestämmer.
+        _playerRepositoryMock = new Mock<IPlayerRepository>();
+
+        // LÄR: .Object = själva låtsasobjektet som skickas in i servicen (PP 05 bild 10).
+        // LÄR:    PlayerService märker ingen skillnad mot det riktiga repositoryt.
+        _playerService = new PlayerService(_playerRepositoryMock.Object);
+    }
+
+    // LÄR: Ordning i Arrange: 1 const, 2 testdata som Setup svarar med, 3 .Setup (instruera stuntmannen), 4 testdata som skickas in i Act. Mock och service skapas i konstruktorn.
 
     // Test 1
     // KRAV-01: Två spelare får inte registreras med samma e-postadress.
@@ -19,22 +35,14 @@ public class PlayerServiceTests
         // Arrange
         const string existingEmail = "existing@example.com";
 
-        // LÄR: 1. Mocken = en låtsasversion av IPlayerRepository, "stuntmannen" (PP 05 bild 7, 9).
-        // LÄR:    Ingen databas behövs, mocken svarar det vi bestämmer.
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
-        // LÄR: 2. Setup + ReturnsAsync = "när EmailExistsAsync anropas med den här e-posten,
+        // LÄR: Setup + ReturnsAsync = "när EmailExistsAsync anropas med den här e-posten,
         // LÄR:    svara true", alltså e-posten finns redan i systemet (PP 05 bild 13).
         // LÄR:    ReturnsAsync eftersom metoden är asynkron (returnerar Task<bool>).
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
 
-        // LÄR: 3. .Object = själva låtsasobjektet som skickas in i servicen (PP 05 bild 10).
-        // LÄR:    PlayerService märker ingen skillnad mot det riktiga repositoryt.
-        var playerService = new PlayerService(playerRepositoryMock.Object);
-
-        // LÄR: 4. Testdata hör till Arrange: spelaren med en e-post som redan finns.
+        // LÄR: Testdata hör till Arrange: spelaren med en e-post som redan finns.
         var player = new Player
         {
             FirstName = "Jill",
@@ -43,14 +51,14 @@ public class PlayerServiceTests
         };
 
         // Act
-        // LÄR: 5. Ett anrop: försök registrera spelaren.
-        await playerService.CreateAsync(player);
+        // LÄR: Ett anrop: försök registrera spelaren.
+        await _playerService.CreateAsync(player);
 
         // Assert
         // Dubbletten får aldrig sparas.
-        // LÄR: 6. Verify = kontrollera vad servicen GJORDE med beroendet (PP 05 bild 11–12,
+        // LÄR: Verify = kontrollera vad servicen GJORDE med beroendet (PP 05 bild 11–12,
         // LÄR:    "testa motsatsen"). It.IsAny<Player>() = "med vilken spelare som helst".
-        playerRepositoryMock.Verify(
+        _playerRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Player>()),
             Times.Never);
     }
@@ -64,15 +72,10 @@ public class PlayerServiceTests
         // LÄR: const = samma värde på båda ställena, så att Setup och spelaren alltid matchar + bra med const eftersom iom det blir färre tillfällen för felstavningar
         const string newEmail = "new@example.com";
 
-        // LÄR: Mocken skapas före servicen, eftersom servicen behöver mocken i sin konstruktor
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
         // LÄR: Setup måste vara klar innan Act
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.EmailExistsAsync(newEmail))
             .ReturnsAsync(false);
-
-        var playerService = new PlayerService(playerRepositoryMock.Object);
 
         // LÄR: Testdata hör till Arrange: en spelare med en e-post som inte finns.
         var player = new Player
@@ -83,14 +86,14 @@ public class PlayerServiceTests
         };
 
         // Act
-        // LÄR: Anropa metoden på OBJEKTET (playerService), inte på namnrymden eller klassen.
-        // LÄR: await eftersom CreateAsync är asynkron. Svaret sparas i result och kontrolleras i Assert.
-        var actualResult = await playerService.CreateAsync(player);
+        // LÄR: Anropa metoden på OBJEKTET (_playerService), inte på namnrymden eller klassen.
+        // LÄR: await eftersom CreateAsync är asynkron. Svaret sparas i actualResult och kontrolleras i Assert.
+        var actualResult = await _playerService.CreateAsync(player);
 
         // Assert
         Assert.Equal(CreatePlayerResult.Success, actualResult);
 
-        playerRepositoryMock.Verify(
+        _playerRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Player>()),
             Times.Once);
     }
@@ -103,13 +106,9 @@ public class PlayerServiceTests
         // Arrange
         const string existingEmail = "existing@example.com";
 
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
-
-        var playerService = new PlayerService(playerRepositoryMock.Object);
 
         var player = new Player
         {
@@ -119,7 +118,7 @@ public class PlayerServiceTests
         };
 
         // Act
-        var actualResult = await playerService.CreateAsync(player);
+        var actualResult = await _playerService.CreateAsync(player);
 
         // Assert
         Assert.Equal(CreatePlayerResult.EmailAlreadyExists, actualResult);
@@ -133,13 +132,9 @@ public class PlayerServiceTests
         // Arrange
         const string existingEmail = "existing@example.com";
 
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
-
-        var playerService = new PlayerService(playerRepositoryMock.Object);
 
         // Medvetet stort S: det är det här testet handlar om.
         var player = new Player
@@ -150,7 +145,7 @@ public class PlayerServiceTests
         };
 
         // Act
-        var actualResult = await playerService.CreateAsync(player);
+        var actualResult = await _playerService.CreateAsync(player);
 
         // Assert
         Assert.Equal(CreatePlayerResult.EmailAlreadyExists, actualResult);
@@ -165,7 +160,7 @@ public class PlayerServiceTests
         // LÄR: använd const för de variabler som upprepas, namnkonvention: existingId iom fokus ligger på just test av existerande id
         const int existingId = 3;
 
-        // LÄR: expectedPlayer innan new Mock för att den ska kunna användas i setupen = expectedPlayer skapas före mocken, eftersom Setup ska svara med den.
+        // LÄR: expectedPlayer skapas före Setup, eftersom Setup ska svara med den (allt måste finnas innan det används).
         var expectedPlayer = new Player
         {
             Id = existingId,
@@ -174,16 +169,12 @@ public class PlayerServiceTests
             Email = "id@example.com"
         };
 
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.GetByIdAsync(existingId))
             .ReturnsAsync(expectedPlayer);
 
-        var playerService = new PlayerService(playerRepositoryMock.Object);
-
         // Act
-        var actualPlayer = await playerService.GetByIdAsync(existingId);
+        var actualPlayer = await _playerService.GetByIdAsync(existingId);
 
         // Assert
         Assert.Equal(expectedPlayer, actualPlayer);
@@ -198,19 +189,15 @@ public class PlayerServiceTests
         // LÄR: namnkonvention: nonExistingId istället för ex playerId
         const int nonExistingId = 9999;
 
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
         // LÄR: (Player?) = cast som talar om att null är av typen Player?.
         // LÄR: Annars vet inte Moq vilken version av ReturnsAsync som menas (tvetydigt anrop).
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.GetByIdAsync(nonExistingId))
             .ReturnsAsync((Player?)null);
 
-        var playerService = new PlayerService(playerRepositoryMock.Object);
-
         // Act
         // LÄR: namnkonvention: actualPlayer istället för result
-        var actualPlayer = await playerService.GetByIdAsync(nonExistingId);
+        var actualPlayer = await _playerService.GetByIdAsync(nonExistingId);
 
         // Assert
         Assert.Null(actualPlayer);
@@ -242,16 +229,12 @@ public class PlayerServiceTests
             }
         };
 
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.GetAllAsync())
             .ReturnsAsync(expectedPlayers);
 
-        var playerService = new PlayerService(playerRepositoryMock.Object);
-
         // Act
-        var actualPlayers = await playerService.GetAllAsync();
+        var actualPlayers = await _playerService.GetAllAsync();
 
         // Assert
         Assert.Equal(expectedPlayers, actualPlayers);
@@ -265,24 +248,14 @@ public class PlayerServiceTests
         // Arrange
         var emptyPlayerList = new List<Player>();
 
-        var playerRepositoryMock = new Mock<IPlayerRepository>();
-
-        playerRepositoryMock
+        _playerRepositoryMock
             .Setup(repository => repository.GetAllAsync())
             .ReturnsAsync(emptyPlayerList);
 
-        var playerService = new PlayerService(playerRepositoryMock.Object);
-
         // Act
-        var actualPlayers = await playerService.GetAllAsync();
+        var actualPlayers = await _playerService.GetAllAsync();
 
         // Assert
         Assert.Empty(actualPlayers);
     }
 }
-
-// Arrange
-
-// Act
-
-// Assert
