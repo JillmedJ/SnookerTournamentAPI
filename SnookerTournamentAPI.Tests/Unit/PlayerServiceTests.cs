@@ -162,14 +162,13 @@ public class PlayerServiceTests
     public async Task GetByIdAsync_ExistingId_ReturnsPlayer()
     {
         // Arrange
-        // LÄR: använd const för de variabler som upprepas
-        const int playerId = 3;
+        // LÄR: använd const för de variabler som upprepas, namnkonvention: existingId iom fokus ligger på just test av existerande id
+        const int existingId = 3;
 
-        // LÄR: mockPlayer innan new Mock för att den ska kunna användas i setupen.
-        // LÄR: expectedPlayer skapas före mocken, eftersom Setup ska svara med den.
+        // LÄR: expectedPlayer innan new Mock för att den ska kunna användas i setupen = expectedPlayer skapas före mocken, eftersom Setup ska svara med den.
         var expectedPlayer = new Player
         {
-            Id = playerId,
+            Id = existingId,
             FirstName = "Minna",
             LastName = "Minnasdotter",
             Email = "id@example.com"
@@ -178,28 +177,43 @@ public class PlayerServiceTests
         var playerRepositoryMock = new Mock<IPlayerRepository>();
 
         playerRepositoryMock
-            .Setup(repository => repository.GetByIdAsync(playerId))
+            .Setup(repository => repository.GetByIdAsync(existingId))
             .ReturnsAsync(expectedPlayer);
 
         var playerService = new PlayerService(playerRepositoryMock.Object);
 
         // Act
-        var result = await playerService.GetByIdAsync(playerId);
+        var actualPlayer = await playerService.GetByIdAsync(existingId);
 
         // Assert
-        Assert.Equal(expectedPlayer, result);
+        Assert.Equal(expectedPlayer, actualPlayer);
     }
 
     // Test 6
-    // KRAV-02:
+    // KRAV-02: Ett id som inte finns ger null.
     [Fact]
-    public async Task GetByIdAsync_NonExistingID_Returns404()
+    public async Task GetByIdAsync_NonExistingId_ReturnsNull()
     {
         // Arrange
+        // LÄR: namnkonvention: nonExistingId istället för ex playerId
+        const int nonExistingId = 9999;
+
+        var playerRepositoryMock = new Mock<IPlayerRepository>();
+
+        // LÄR: (Player?) = cast som talar om att null är av typen Player?.
+        // LÄR: Annars vet inte Moq vilken version av ReturnsAsync som menas (tvetydigt anrop).
+        playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(nonExistingId))
+            .ReturnsAsync((Player?)null);
+
+        var playerService = new PlayerService(playerRepositoryMock.Object);
 
         // Act
+        // LÄR: namnkonvention: actualPlayer istället för result
+        var actualPlayer = await playerService.GetByIdAsync(nonExistingId);
 
         // Assert
+        Assert.Null(actualPlayer);
     }
 
     // Test 7
@@ -208,6 +222,7 @@ public class PlayerServiceTests
     public async Task GetAllAsync_PlayersExist_ReturnsAllPlayers()
     {
         // Arrange
+
 
         // Act
 
