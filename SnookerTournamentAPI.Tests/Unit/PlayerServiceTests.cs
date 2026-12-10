@@ -257,5 +257,32 @@ public class PlayerServiceTests
         Assert.Equal(expectedPlayers, actualPlayers);
     }
 
+    // Test 8
+    // KRAV-02: Finns inga spelare blir svaret en tom lista, inte null.
+    [Fact]
+    public async Task GetAllAsync_NoPlayersExist_ReturnsEmptyList()
+    {
+        // Arrange
+        var emptyPlayerList = new List<Player>();
 
+        var playerRepositoryMock = new Mock<IPlayerRepository>();
+
+        playerRepositoryMock
+            .Setup(repository => repository.GetAllAsync())
+            .ReturnsAsync(emptyPlayerList);
+
+        var playerService = new PlayerService(playerRepositoryMock.Object);
+
+        // Act
+        var actualPlayers = await playerService.GetAllAsync();
+
+        // Assert
+        Assert.Empty(actualPlayers);
+    }
 }
+
+// Arrange
+
+// Act
+
+// Assert
