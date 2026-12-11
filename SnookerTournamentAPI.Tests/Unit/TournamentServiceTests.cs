@@ -3,6 +3,7 @@ using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
 using SnookerTournamentAPI.Services;
 using SnookerTournamentAPI.Services.Results;
+using System.Numerics;
 
 namespace SnookerTournamentAPI.Tests.Unit;
 
@@ -83,5 +84,48 @@ public class TournamentServiceTests
         _tournamentRepositoryMock.Verify(
             repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Never);
+    }
+
+    // Test 3
+    // KRAV-03: En registrerad spelare kan anmälas.
+    [Fact]
+    public async Task RegisterPlayerAsync_RegisteredPlayer_ReturnsSuccess()
+    {
+        // Arrange
+        const int existingTournamentId = 3;
+
+        const int existingPlayerId = 14;
+
+        var existingTournament = new Tournament
+        {
+            Id = existingTournamentId,
+            Name = "Enköpingsturneringen"
+        };
+
+        var existingPlayer = new Player
+        {
+            Id = existingPlayerId,
+            FirstName = "TestFirstName",
+            LastName = "TestLastName",
+            Email = "existingplayer@example.com"
+        };
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(existingTournamentId))
+            .ReturnsAsync(existingTournament);
+
+        _playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(existingPlayerId))
+            .ReturnsAsync(existingPlayer);
+
+        // Act
+        var actualResult = await _tournamentService.RegisterPlayerAsync(existingTournamentId, existingPlayerId);
+
+        // Assert
+        Assert.Equal(RegistrationResult.Success, actualResult);
+
+        _tournamentRepositoryMock.Verify(
+            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Once);
     }
 }
