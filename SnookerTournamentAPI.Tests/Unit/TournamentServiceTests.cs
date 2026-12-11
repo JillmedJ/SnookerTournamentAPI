@@ -44,9 +44,44 @@ public class TournamentServiceTests
             .ReturnsAsync((Player?)null);
 
         // Act
+        // LÄR: actualResult är alltså variabeln som svaret sparas i och vi behöver svaret, eftersom Assert kontrollerar det (jämfört med test (2) nedan)
         var actualResult = await _tournamentService.RegisterPlayerAsync(existingTournamentId, nonExistingPlayerId);
 
         // Assert
         Assert.Equal(RegistrationResult.PlayerNotFound, actualResult);
+    }
+
+    // Test 2
+    // KRAV-03: En spelare som inte finns får inte sparas som anmäld.
+    [Fact]
+    public async Task RegisterPlayerAsync_PlayerDoesNotExist_DoesNotAddRegistration()
+    {
+        // Arrange
+        const int existingTournamentId = 3;
+        const int nonExistingPlayerId = 9999;
+
+        var existingTournament = new Tournament
+        {
+            Id = existingTournamentId,
+            Name = "Enköpingsturneringen"
+        };
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(existingTournamentId))
+            .ReturnsAsync(existingTournament);
+
+        _playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(nonExistingPlayerId))
+            .ReturnsAsync((Player?)null);
+
+        // Act
+        // LÄR: Svaret behövs inte och sparas därför inte i en variabel.
+        // LÄR: Beviset finns i mocken, som minns alla anrop den har fått. Verify kontrollerar dem i Assert.
+        await _tournamentService.RegisterPlayerAsync(existingTournamentId, nonExistingPlayerId);
+
+        // Assert
+        _tournamentRepositoryMock.Verify(
+            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Never);
     }
 }
