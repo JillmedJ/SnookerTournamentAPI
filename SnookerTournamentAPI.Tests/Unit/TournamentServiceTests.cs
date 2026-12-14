@@ -236,10 +236,28 @@ public class TournamentServiceTests
     }
 
     // Test 8
-    // Krav
+    // KRAV-03: En anmälan till en turnering som inte finns sparas inte.
     [Fact]
     public async Task RegisterPlayerAsync_TournamentDoesNotExist_DoesNotAddRegistration()
     {
+        // Arrange
+        // LÄR: samma Arrange som test 7. Spelaren finns, turneringen finns inte.
+        const int nonExistingTournamentId = 9999;
 
+        SetupExistingPlayer();
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(nonExistingTournamentId))
+            .ReturnsAsync((Tournament?)null);
+
+        // Act
+        // LÄR: svaret behövs inte. Beviset finns i mocken, som minns alla anrop.
+        await _tournamentService.RegisterPlayerAsync(nonExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: ingen anmälan får sparas till en turnering som inte finns.
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Never);
     }
 }
