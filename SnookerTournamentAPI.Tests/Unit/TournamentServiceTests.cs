@@ -118,4 +118,38 @@ public class TournamentServiceTests
             repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Once);
     }
+
+    // Test 4
+    // KRAV-04: En spelare kan inte anmälas två gånger.
+    [Fact]
+    public async Task RegisterPlayerAsync_PlayerAlreadyRegistered_ReturnsAlreadyRegistered()
+    {
+        // Arrange
+        SetupExistingTournament();
+        const int existingPlayerId = 14;
+
+        var existingPlayer = new Player
+        { 
+            Id = existingPlayerId,
+            FirstName = "TestFirstName",
+            LastName = "TestLastName",
+            Email = "existingplayer@example.com"
+        };
+
+        _playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(existingPlayerId))
+            .ReturnsAsync(existingPlayer);
+
+        // LÄR: IsPlayerRegisteredAsync finns i turneringsrepositoryt, därför turneringsmocken.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, existingPlayerId))
+            // LÄR: true = "spelaren finns redan i anmälningslistan".
+            .ReturnsAsync(true);
+
+        // Act
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, existingPlayerId);
+
+        // Assert
+        Assert.Equal(RegistrationResult.AlreadyRegistered, actualResult);
+    }
 }
