@@ -9,6 +9,9 @@ namespace SnookerTournamentAPI.Services
         private readonly ITournamentRepository _tournamentRepository;
         private readonly IPlayerRepository _playerRepository;
 
+        // LÄR: gränsen på ett ställe, i stället för ett "magiskt tal" 16 mitt i koden.
+        private const int MaxParticipants = 16;
+
         public TournamentService(ITournamentRepository tournamentRepository,
         IPlayerRepository playerRepository)
         {
@@ -51,8 +54,14 @@ namespace SnookerTournamentAPI.Services
                 return RegistrationResult.AlreadyRegistered;
             }
 
-            // TODO KRAV-05:
-            // Maximalt 16 deltagare.
+            // KRAV-05: Maximalt 16 deltagare.
+            // LÄR: count = antal som REDAN är anmälda, innan den nya. Vid 16 är alla platser tagna.
+            var registrationCount = await _tournamentRepository.GetRegistrationCountAsync(tournamentId);
+
+            if (registrationCount >= MaxParticipants)
+            {
+                return RegistrationResult.TournamentFull;
+            }
 
             var registration = new TournamentRegistration
             {

@@ -236,10 +236,113 @@ public class TournamentServiceTests
     }
 
     // Test 8
-    // Krav
+    // KRAV-03: En anmälan till en turnering som inte finns sparas inte.
     [Fact]
     public async Task RegisterPlayerAsync_TournamentDoesNotExist_DoesNotAddRegistration()
     {
+        // Arrange
+        // LÄR: samma Arrange som test 7. Spelaren finns, turneringen finns inte.
+        const int nonExistingTournamentId = 9999;
 
+        SetupExistingPlayer();
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(nonExistingTournamentId))
+            .ReturnsAsync((Tournament?)null);
+
+        // Act
+        // LÄR: svaret behövs inte. Beviset finns i mocken, som minns alla anrop.
+        await _tournamentService.RegisterPlayerAsync(nonExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: ingen anmälan får sparas till en turnering som inte finns.
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Never);
+    }
+
+    // Test 9
+    // KRAV-05: En turnering kan ha max 16 deltagare.
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentIsFull_ReturnsTournamentFull()
+    {
+        // Arrange
+        // LÄR: gränsen från kravet. Den ligger i testet, så att testet visar vad som är "fullt".
+        const int maxParticipants = 16;
+
+        // LÄR: turneringen och spelaren finns. Spelaren är inte anmäld (ingen Setup → false), så flödet kommer förbi KRAV-04.
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        // LÄR: turneringen har redan 16 anmälda. Svaret är ett tal (int), inte bool.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetRegistrationCountAsync(ExistingTournamentId))
+            .ReturnsAsync(maxParticipants);
+
+        // Act
+        // LÄR: spelare nummer 17 försöker anmäla sig.
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: kravet säger max 16, så nummer 17 ska stoppas.
+        Assert.Equal(RegistrationResult.TournamentFull, actualResult);
+    }
+
+    // Test 10
+    // KRAV-05: Den sextonde spelaren kan anmälas.
+    [Fact]
+    public async Task RegisterPlayerAsync_OneSpotLeftInTournament_ReturnsSuccess()
+    {
+        // Arrange
+        // LÄR: 15 anmälda = en plats kvar. Gränsvärdet precis under "fullt".
+        const int registrationWithOneSpotLeft = 15;
+
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetRegistrationCountAsync(ExistingTournamentId))
+            .ReturnsAsync(registrationWithOneSpotLeft);
+
+        // Act
+        // LÄR: spelare nummer 16 försöker anmäla sig.
+        // LÄR: min förutsägelse: 15 >= 16 är falskt → servicen sparar → actualResult = Success, AddRegistrationAsync 1 gång.
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: den sextonde spelaren släpps in…
+        Assert.Equal(RegistrationResult.Success, actualResult);
+
+        // LÄR: … och anmälan sparas, en gång (lyckat fall = svar + Verify i samma test).
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Once);
+    }
+
+    // Test 11
+    // KRAV-05: En anmälan till en full turnering sparas inte.
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentIsFull_DoesNotAddRegistration()
+    {
+        // Arrange
+        // LÄR: samma Arrange som test 9. Turneringen har redan 16 anmälda.
+        const int maxParticipants = 16;
+
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetRegistrationCountAsync(ExistingTournamentId))
+            .ReturnsAsync(maxParticipants);
+
+        // Act
+        // LÄR: svaret behövs inte. Beviset finns i mocken, som minns alla anrop.
+        await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: spelare nummer 17 får inte sparas.
+        _tournamentRepositoryMock.Verify(
+            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Never);
     }
 }
