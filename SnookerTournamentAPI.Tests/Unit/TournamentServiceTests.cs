@@ -38,6 +38,24 @@ public class TournamentServiceTests
             .ReturnsAsync(existingTournament);
     }
 
+    // LÄR: samma spelare i alla tester där spelaren finns (id 14 = spelaren från Swagger-testerna).
+    private const int ExistingPlayerId = 14;
+
+    // LÄR: hjälpmetod för spelaren, samma idé som SetupExistingTournament().
+    private void SetupExistingPlayer()
+    {
+        var existingPlayer = new Player
+        { 
+            Id = ExistingPlayerId,
+            FirstName = "TestFirstName",
+            LastName = "TestLastName",
+            Email = "existingplayer@example.com"
+        };
+
+        _playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(ExistingPlayerId))
+            .ReturnsAsync(existingPlayer);
+    }
 
     // Test 1
     // KRAV-03: En spelare som inte finns kan inte anmälas.
@@ -93,23 +111,11 @@ public class TournamentServiceTests
     {
         // Arrange
         SetupExistingTournament();
+        SetupExistingPlayer();
 
-        const int existingPlayerId = 14;
-
-        var existingPlayer = new Player
-        {
-            Id = existingPlayerId,
-            FirstName = "TestFirstName",
-            LastName = "TestLastName",
-            Email = "existingplayer@example.com"
-        };
-
-        _playerRepositoryMock
-            .Setup(repository => repository.GetByIdAsync(existingPlayerId))
-            .ReturnsAsync(existingPlayer);
 
         // Act
-        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, existingPlayerId);
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
 
         // Assert
         Assert.Equal(RegistrationResult.Success, actualResult);
@@ -126,28 +132,17 @@ public class TournamentServiceTests
     {
         // Arrange
         SetupExistingTournament();
-        const int existingPlayerId = 14;
+        SetupExistingPlayer();
 
-        var existingPlayer = new Player
-        { 
-            Id = existingPlayerId,
-            FirstName = "TestFirstName",
-            LastName = "TestLastName",
-            Email = "existingplayer@example.com"
-        };
-
-        _playerRepositoryMock
-            .Setup(repository => repository.GetByIdAsync(existingPlayerId))
-            .ReturnsAsync(existingPlayer);
 
         // LÄR: IsPlayerRegisteredAsync finns i turneringsrepositoryt, därför turneringsmocken.
         _tournamentRepositoryMock
-            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, existingPlayerId))
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, ExistingPlayerId))
             // LÄR: true = "spelaren finns redan i anmälningslistan".
             .ReturnsAsync(true);
 
         // Act
-        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, existingPlayerId);
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
 
         // Assert
         Assert.Equal(RegistrationResult.AlreadyRegistered, actualResult);
@@ -160,27 +155,14 @@ public class TournamentServiceTests
     {
         // Arrange
         SetupExistingTournament();
-
-        const int existingPlayerId = 14;
-
-        var existingPlayer = new Player
-        {
-            Id = existingPlayerId,
-            FirstName = "TestFirstName",
-            LastName = "TestLastName",
-            Email = "existingplayer@example.com"
-        };
-
-        _playerRepositoryMock
-            .Setup(repository => repository.GetByIdAsync(existingPlayerId))
-            .ReturnsAsync(existingPlayer);
+        SetupExistingPlayer();
 
         _tournamentRepositoryMock
-            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, existingPlayerId))
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, ExistingPlayerId))
             .ReturnsAsync(true);
 
         // Act
-        await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, existingPlayerId);
+        await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
 
         // Assert
         _tournamentRepositoryMock
