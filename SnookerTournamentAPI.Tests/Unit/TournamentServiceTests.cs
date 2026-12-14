@@ -45,7 +45,7 @@ public class TournamentServiceTests
     private void SetupExistingPlayer()
     {
         var existingPlayer = new Player
-        { 
+        {
             Id = ExistingPlayerId,
             FirstName = "TestFirstName",
             LastName = "TestLastName",
@@ -168,5 +168,43 @@ public class TournamentServiceTests
         _tournamentRepositoryMock
             .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Never);
+    }
+
+    // Test 6
+    // KRAV-04: En spelare som är anmäld till en turnering kan anmälas till en annan.
+    [Fact]
+    public async Task RegisterPlayerAsync_PlayerRegisteredInOtherTournament_ReturnsSuccess()
+    {
+        // Arrange
+        // LÄR: id för turnering A, där spelaren redan är anmäld. Den behöver ingen GetByIdAsync, servicen hämtar bara turneringen vi anmäler till.
+        const int otherTournamentId = 5;
+
+        // LÄR: turnering B (id 3, den vi anmäler till) och spelaren finns.
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        // LÄR: spelaren är anmäld till A.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(otherTournamentId, ExistingPlayerId))
+            .ReturnsAsync(true);
+
+        // LÄR: men inte till B. false hade varit standardsvaret ändå, men här är "inte anmäld till B" halva poängen, så det skrivs ut.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, ExistingPlayerId))
+            .ReturnsAsync(false);
+
+        // Act
+        // LÄR: vi anmäler till turnering B (id 3). Spelaren är redan anmäld till A (id 5), men det ska inte spela någon roll.
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: servicens svar. Anmälan till B lyckades.
+        Assert.Equal(RegistrationResult.Success, actualResult);
+
+        // LÄR: och den sparades verkligen, en gång. Svaret ensamt räcker inte (se test 3).
+        _tournamentRepositoryMock
+            .Verify(
+            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Once);
     }
 }
