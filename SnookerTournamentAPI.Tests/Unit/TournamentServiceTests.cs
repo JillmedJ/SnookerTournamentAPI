@@ -318,4 +318,31 @@ public class TournamentServiceTests
             .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Once);
     }
+
+    // Test 11
+    // KRAV-05: En anmälan till en full turnering sparas inte.
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentIsFull_DoesNotAddRegistration()
+    {
+        // Arrange
+        // LÄR: samma Arrange som test 9. Turneringen har redan 16 anmälda.
+        const int maxParticipants = 16;
+
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetRegistrationCountAsync(ExistingTournamentId))
+            .ReturnsAsync(maxParticipants);
+
+        // Act
+        // LÄR: svaret behövs inte. Beviset finns i mocken, som minns alla anrop.
+        await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: spelare nummer 17 får inte sparas.
+        _tournamentRepositoryMock.Verify(
+            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Never);
+    }
 }
