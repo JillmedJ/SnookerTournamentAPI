@@ -46,8 +46,7 @@ namespace SnookerTournamentAPI.Services
             }
 
             // KRAV-04: Förhindra dubbelanmälan.
-            if (await _tournamentRepository.IsPlayerRegisteredAsync
-                (tournamentId, playerId))
+            if (await _tournamentRepository.IsPlayerRegisteredAsync(tournamentId, playerId))
             {
                 return RegistrationResult.AlreadyRegistered;
             }
