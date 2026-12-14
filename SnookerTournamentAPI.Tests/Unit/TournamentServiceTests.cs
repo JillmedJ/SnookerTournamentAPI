@@ -287,4 +287,35 @@ public class TournamentServiceTests
         // LÄR: kravet säger max 16, så nummer 17 ska stoppas.
         Assert.Equal(RegistrationResult.TournamentFull, actualResult);
     }
+
+    // Test 10
+    // KRAV-05: Den sextonde spelaren kan anmälas.
+    [Fact]
+    public async Task RegisterPlayerAsync_OneSpotLeftInTournament_ReturnsSuccess()
+    {
+        // Arrange
+        // LÄR: 15 anmälda = en plats kvar. Gränsvärdet precis under "fullt".
+        const int registrationWithOneSpotLeft = 15;
+
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetRegistrationCountAsync(ExistingTournamentId))
+            .ReturnsAsync(registrationWithOneSpotLeft);
+
+        // Act
+        // LÄR: spelare nummer 16 försöker anmäla sig.
+        // LÄR: min förutsägelse: 15 >= 16 är falskt → servicen sparar → actualResult = Success, AddRegistrationAsync 1 gång.
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: den sextonde spelaren släpps in…
+        Assert.Equal(RegistrationResult.Success, actualResult);
+
+        // LÄR: … och anmälan sparas, en gång (lyckat fall = svar + Verify i samma test).
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Once);
+    }
 }
