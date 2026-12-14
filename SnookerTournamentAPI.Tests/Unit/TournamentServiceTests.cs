@@ -383,11 +383,21 @@ public class TournamentServiceTests
         Assert.Equal(expectedPlayers, actualPlayers);
     }
 
+    // Test 13
+    [Fact]
+    public async Task GetPlayersAsync_NoPlayersRegistered_ReturnsEmptyList()
+    {
+        // Arrange
+        // LÄR: mocken svarar med en tom lista, vilket inte är samma sak som null.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(new List<Player>());
 
-    //// Test 13
-    //[Fact]
-    //public async Task<> GetPlayersAsync_NoPlayersRegistered_ReturnsEmptyList
-    //{ 
+        // Act
+        var actualPlayers = await _tournamentService.GetPlayersAsync(ExistingTournamentId);
 
-    //}
+        // Assert
+        // LÄR: Assert.Empty kontrollerar att listan finns men saknar element. Den fallerar också om listan är null.
+        Assert.Empty(actualPlayers);
+    }
 }
