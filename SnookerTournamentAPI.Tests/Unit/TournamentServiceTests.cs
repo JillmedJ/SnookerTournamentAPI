@@ -38,6 +38,24 @@ public class TournamentServiceTests
             .ReturnsAsync(existingTournament);
     }
 
+    // LÄR: samma spelare i alla tester där spelaren finns (id 14 = spelaren från Swagger-testerna).
+    private const int ExistingPlayerId = 14;
+
+    // LÄR: hjälpmetod för spelaren, samma idé som SetupExistingTournament().
+    private void SetupExistingPlayer()
+    {
+        var existingPlayer = new Player
+        {
+            Id = ExistingPlayerId,
+            FirstName = "TestFirstName",
+            LastName = "TestLastName",
+            Email = "existingplayer@example.com"
+        };
+
+        _playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(ExistingPlayerId))
+            .ReturnsAsync(existingPlayer);
+    }
 
     // Test 1
     // KRAV-03: En spelare som inte finns kan inte anmälas.
@@ -81,8 +99,8 @@ public class TournamentServiceTests
         await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, nonExistingPlayerId);
 
         // Assert
-        _tournamentRepositoryMock.Verify(
-            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Never);
     }
 
@@ -93,29 +111,135 @@ public class TournamentServiceTests
     {
         // Arrange
         SetupExistingTournament();
+        SetupExistingPlayer();
 
-        const int existingPlayerId = 14;
-
-        var existingPlayer = new Player
-        {
-            Id = existingPlayerId,
-            FirstName = "TestFirstName",
-            LastName = "TestLastName",
-            Email = "existingplayer@example.com"
-        };
-
-        _playerRepositoryMock
-            .Setup(repository => repository.GetByIdAsync(existingPlayerId))
-            .ReturnsAsync(existingPlayer);
 
         // Act
-        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, existingPlayerId);
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
 
         // Assert
         Assert.Equal(RegistrationResult.Success, actualResult);
 
-        _tournamentRepositoryMock.Verify(
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Once);
+    }
+
+    // Test 4
+    // KRAV-04: En spelare kan inte anmälas två gånger.
+    [Fact]
+    public async Task RegisterPlayerAsync_PlayerAlreadyRegistered_ReturnsAlreadyRegistered()
+    {
+        // Arrange
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+
+        // LÄR: IsPlayerRegisteredAsync finns i turneringsrepositoryt, därför turneringsmocken.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, ExistingPlayerId))
+            // LÄR: true = "spelaren finns redan i anmälningslistan".
+            .ReturnsAsync(true);
+
+        // Act
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        Assert.Equal(RegistrationResult.AlreadyRegistered, actualResult);
+    }
+
+    // Test 5
+    // KRAV-04: En dubbelanmälan sparas inte.
+    [Fact]
+    public async Task RegisterPlayerAsync_PlayerAlreadyRegistered_DoesNotAddRegistration()
+    {
+        // Arrange
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, ExistingPlayerId))
+            .ReturnsAsync(true);
+
+        // Act
+        await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Never);
+    }
+
+    // Test 6
+    // KRAV-04: En spelare som är anmäld till en turnering kan anmälas till en annan.
+    [Fact]
+    public async Task RegisterPlayerAsync_PlayerRegisteredInOtherTournament_ReturnsSuccess()
+    {
+        // Arrange
+        // LÄR: id för turnering A, där spelaren redan är anmäld. Den behöver ingen GetByIdAsync, servicen hämtar bara turneringen vi anmäler till.
+        const int otherTournamentId = 5;
+
+        // LÄR: turnering B (id 3, den vi anmäler till) och spelaren finns.
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        // LÄR: spelaren är anmäld till A.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(otherTournamentId, ExistingPlayerId))
+            .ReturnsAsync(true);
+
+        // LÄR: men inte till B. false hade varit standardsvaret ändå, men här är "inte anmäld till B" halva poängen, så det skrivs ut.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, ExistingPlayerId))
+            .ReturnsAsync(false);
+
+        // Act
+        // LÄR: vi anmäler till turnering B (id 3). Spelaren är redan anmäld till A (id 5), men det ska inte spela någon roll.
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: servicens svar. Anmälan till B lyckades.
+        Assert.Equal(RegistrationResult.Success, actualResult);
+
+        // LÄR: och den sparades verkligen, en gång. Svaret ensamt räcker inte (se test 3).
+        _tournamentRepositoryMock
+            .Verify(
             repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Once);
+    }
+
+    // Test 7
+    // KRAV-03: En spelare kan inte anmälas till en turnering som inte finns.
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentDoesNotExist_ReturnsTournamentNotFound()
+    {
+        // Arrange
+        // LÄR: 9999 = vår regel för ett id som inte finns.
+        const int nonExistingTournamentId = 9999;
+
+        // LÄR: spelaren finns, så att turneringen är det ENDA som saknas (en anledning att fallera).
+        SetupExistingPlayer();
+
+        // LÄR: turneringen finns inte. null hade varit standardsvaret ändå, men här är det poängen, så det skrivs ut.
+        // LÄR: (Tournament?) behövs, annars vet C# inte vilken typ null ska ha (samma som (Player?)null i test 1).
+        _tournamentRepositoryMock
+             .Setup(repository => repository.GetByIdAsync(nonExistingTournamentId))
+             .ReturnsAsync((Tournament?)null);
+
+        // Act
+        // LÄR: turneringen först (finns inte), spelaren sedan (finns). Samma ordning som i metodens signatur. Från servicen kommer ett svar i form av RegistrationsResult (enums)
+        var actualResult = await _tournamentService.RegisterPlayerAsync(nonExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: bara resultatet. Det som händer efter return (spelare, anmälan) hör inte till det här testet.
+        Assert.Equal(RegistrationResult.TournamentNotFound, actualResult);
+    }
+
+    // Test 8
+    // Krav
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentDoesNotExist_DoesNotAddRegistration()
+    {
+
     }
 }
