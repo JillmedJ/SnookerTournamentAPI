@@ -345,4 +345,59 @@ public class TournamentServiceTests
             repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Never);
     }
+
+    // Test 12
+    // KRAV-06: Deltagarna i en turnering kan hämtas.
+    [Fact]
+    public async Task GetPlayersAsync_PlayersRegistered_ReturnsPlayers()
+    {
+        // Arrange
+        // LÄR: två anmälda spelare. Repositoryt (mocken) svarar med dem, servicen ska skicka vidare samma lista.
+        var expectedPlayers = new List<Player>
+        {
+            new Player
+            { 
+                Id = 14, FirstName = "TestFirstName", 
+                 LastName = "TestLastName",
+                 Email = "existingplayer@example.com"
+            },
+            new Player
+            {
+                Id = 15, FirstName = "SecondFirstName", 
+                LastName = "SecondLastName", 
+                Email = "secondplayer@example.com"
+            },
+        };
+
+        // LÄR: ingen SetupExistingTournament() behövs. GetPlayersAsync frågar inte efter turneringen (se kopplingsbilden).
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(expectedPlayers);
+
+        // Act
+        // LÄR: GetPlayersAsync returnerar List<Player>, inte ett RegistrationResult.
+        var actualPlayers = await _tournamentService.GetPlayersAsync(ExistingTournamentId);
+
+        // Assert
+        // LÄR: Equal på listor jämför element för element. Samma spelare i samma ordning som mocken gav.
+        Assert.Equal(expectedPlayers, actualPlayers);
+    }
+
+    // Test 13
+    [Fact]
+    public async Task GetPlayersAsync_NoPlayersRegistered_ReturnsEmptyList()
+    {
+        // Arrange
+        // LÄR: mocken svarar med en tom lista, vilket inte är samma sak som null.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(new List<Player>());
+
+        // Act
+        var actualPlayers = await _tournamentService.GetPlayersAsync(ExistingTournamentId);
+
+        // Assert
+        // LÄR: Assert.Empty kontrollerar att listan finns men saknar element. Den fallerar också om listan är null.
+        Assert.Empty(actualPlayers);
+    }
 }
