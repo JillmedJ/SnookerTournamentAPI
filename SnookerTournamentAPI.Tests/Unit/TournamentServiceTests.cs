@@ -260,4 +260,31 @@ public class TournamentServiceTests
             .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Never);
     }
+
+    // Test 9
+    // KRAV-05: En turnering kan ha max 16 deltagare.
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentIsFull_ReturnsTournamentFull()
+    {
+        // Arrange
+        // LÄR: gränsen från kravet. Den ligger i testet, så att testet visar vad som är "fullt".
+        const int maxParticipants = 16;
+
+        // LÄR: turneringen och spelaren finns. Spelaren är inte anmäld (ingen Setup → false), så flödet kommer förbi KRAV-04.
+        SetupExistingTournament();
+        SetupExistingPlayer();
+
+        // LÄR: turneringen har redan 16 anmälda. Svaret är ett tal (int), inte bool.
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetRegistrationCountAsync(ExistingTournamentId))
+            .ReturnsAsync(maxParticipants);
+
+        // Act
+        // LÄR: spelare nummer 17 försöker anmäla sig.
+        var actualResult = await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: kravet säger max 16, så nummer 17 ska stoppas.
+        Assert.Equal(RegistrationResult.TournamentFull, actualResult);
+    }
 }
