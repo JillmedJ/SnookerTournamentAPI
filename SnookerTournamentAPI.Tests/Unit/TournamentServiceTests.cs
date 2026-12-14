@@ -207,4 +207,39 @@ public class TournamentServiceTests
             repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Once);
     }
+
+    // Test 7
+    // KRAV-03: En spelare kan inte anmälas till en turnering som inte finns.
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentDoesNotExist_ReturnsTournamentNotFound()
+    {
+        // Arrange
+        // LÄR: 9999 = vår regel för ett id som inte finns.
+        const int nonExistingTournamentId = 9999;
+
+        // LÄR: spelaren finns, så att turneringen är det ENDA som saknas (en anledning att fallera).
+        SetupExistingPlayer();
+
+        // LÄR: turneringen finns inte. null hade varit standardsvaret ändå, men här är det poängen, så det skrivs ut.
+        // LÄR: (Tournament?) behövs, annars vet C# inte vilken typ null ska ha (samma som (Player?)null i test 1).
+        _tournamentRepositoryMock
+             .Setup(repository => repository.GetByIdAsync(nonExistingTournamentId))
+             .ReturnsAsync((Tournament?)null);
+
+        // Act
+        // LÄR: turneringen först (finns inte), spelaren sedan (finns). Samma ordning som i metodens signatur. Från servicen kommer ett svar i form av RegistrationsResult (enums)
+        var actualResult = await _tournamentService.RegisterPlayerAsync(nonExistingTournamentId, ExistingPlayerId);
+
+        // Assert
+        // LÄR: bara resultatet. Det som händer efter return (spelare, anmälan) hör inte till det här testet.
+        Assert.Equal(RegistrationResult.TournamentNotFound, actualResult);
+    }
+
+    // Test 8
+    // Krav
+    [Fact]
+    public async Task RegisterPlayerAsync_TournamentDoesNotExist_DoesNotAddRegistration()
+    {
+
+    }
 }
