@@ -81,8 +81,8 @@ public class TournamentServiceTests
         await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, nonExistingPlayerId);
 
         // Assert
-        _tournamentRepositoryMock.Verify(
-            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Never);
     }
 
@@ -114,8 +114,8 @@ public class TournamentServiceTests
         // Assert
         Assert.Equal(RegistrationResult.Success, actualResult);
 
-        _tournamentRepositoryMock.Verify(
-            repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
             Times.Once);
     }
 
@@ -151,5 +151,40 @@ public class TournamentServiceTests
 
         // Assert
         Assert.Equal(RegistrationResult.AlreadyRegistered, actualResult);
+    }
+
+    // Test 5
+    // KRAV-04: En dubbelanmälan sparas inte.
+    [Fact]
+    public async Task RegisterPlayerAsync_PlayerAlreadyRegistered_DoesNotAddRegistration()
+    {
+        // Arrange
+        SetupExistingTournament();
+
+        const int existingPlayerId = 14;
+
+        var existingPlayer = new Player
+        {
+            Id = existingPlayerId,
+            FirstName = "TestFirstName",
+            LastName = "TestLastName",
+            Email = "existingplayer@example.com"
+        };
+
+        _playerRepositoryMock
+            .Setup(repository => repository.GetByIdAsync(existingPlayerId))
+            .ReturnsAsync(existingPlayer);
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.IsPlayerRegisteredAsync(ExistingTournamentId, existingPlayerId))
+            .ReturnsAsync(true);
+
+        // Act
+        await _tournamentService.RegisterPlayerAsync(ExistingTournamentId, existingPlayerId);
+
+        // Assert
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddRegistrationAsync(It.IsAny<TournamentRegistration>()),
+            Times.Never);
     }
 }
