@@ -459,7 +459,6 @@ public class TournamentServiceTests
 
         // Assert
         Assert.Equal(DrawStatus.OddNumberOfPlayers, actualResult.Status);
-
     }
 
     // Test 16 (3)
@@ -486,10 +485,11 @@ public class TournamentServiceTests
         Assert.Equal(4, actualResult.Matches.Count);
 
         // LÄR: It.IsAny<List<Match>>(), samma typ som parametern i AddMatchesAsync (se interfacet).
-        _tournamentRepositoryMock.Verify(
-            repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
             Times.Once);
     }
+
     // Test 17 (4)
     // KRAV-07: Inte mot sig själv och inte med någon annan spelare också
     [Fact]
@@ -520,5 +520,27 @@ public class TournamentServiceTests
 
         // LÄR: steg 3, jämför plats för plats. En dubblett eller en saknad spelare → rött.
         Assert.Equal(expectedPlayerIds, actualPlayerIds);
+    }
+
+    // Test 18 (5)
+    // KRAV-07: En nekad lottning (för få spelare) sparas inte.
+    [Fact]
+    public async Task DrawMatchesAsync_TooFewPlayers_DoesNotAddMatches()
+    {
+        // Arrange
+        // LÄR: samma situation som test 14, tvillingen kontrollerar sparandet.
+        var players = CreatePlayers(6);
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(players);
+
+        // Act
+        await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
+
+        // Assert
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
+            Times.Never);
     }
 }
