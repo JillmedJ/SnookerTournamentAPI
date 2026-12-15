@@ -1,9 +1,10 @@
 using Moq;
 using SnookerTournamentAPI.Models;
+// LÄR: alias. Både Moq och Models har en klass som heter Match. Här bestäms att "Match" betyder vår modell, inte Moqens.
+using Match = SnookerTournamentAPI.Models.Match;
 using SnookerTournamentAPI.Repositories;
 using SnookerTournamentAPI.Services;
 using SnookerTournamentAPI.Services.Results;
-using System.Reflection;
 
 namespace SnookerTournamentAPI.Tests.Unit;
 
@@ -459,5 +460,34 @@ public class TournamentServiceTests
         // Assert
         Assert.Equal(DrawStatus.OddNumberOfPlayers, actualResult.Status);
 
+    }
+
+    // Test 16 (3)
+    // KRAV-07: Lottning med 8 spelare ger 4 matcher.
+    [Fact]
+    public async Task DrawMatchesAsync_EightPlayers_ReturnsFourMatches()
+    {
+        // Arrange
+        // LÄR: 8 = minst 8 och jämnt. Båda reglerna uppfylls.
+        var players = CreatePlayers(8);
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(players);
+
+        // Act
+        var actualResult = await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
+
+        // Assert
+        // LÄR: lyckat fall = flera kontroller av samma händelse (godkänd, rätt antal, sparad).
+        Assert.Equal(DrawStatus.Success, actualResult.Status);
+
+        // LÄR: Count är en egenskap på listan, inga parenteser. 8 spelare / 2 = 4 matcher.
+        Assert.Equal(4, actualResult.Matches.Count);
+
+        // LÄR: It.IsAny<List<Match>>(), samma typ som parametern i AddMatchesAsync (se interfacet).
+        _tournamentRepositoryMock.Verify(
+            repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
+            Times.Once);
     }
 }
