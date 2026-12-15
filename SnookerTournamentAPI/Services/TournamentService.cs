@@ -116,12 +116,32 @@ namespace SnookerTournamentAPI.Services
         private List<Match> CreateDraw(int tournamentId, List<Player> players)
         {
             // TODO KRAV-07:
+            // LÄR: steg 1, blanda. Varje spelare får ett slumptal och sorteras efter det.
+            var shuffledPlayers = players
+                .OrderBy(players => Random.Shared.Next())
+                .ToList();
+
+            var matches = new List<Match>();
+
+            // LÄR: steg 2, ta två i taget. i går 0, 2, 4, 6 …
+            for (int i = 0; i < shuffledPlayers.Count; i += 2)
+            {
+                matches.Add(new Match
+                {
+                    TournamentId = tournamentId,
+                    Player1Id = shuffledPlayers[i].Id,
+                    // LÄR: i + 1 = spelaren direkt efter, alltså motståndaren.
+                    Player2Id = shuffledPlayers[i + 1].Id
+                });
+
+                return matches;
+            }
+
             // Kontrollera minst 8 deltagare och jämnt antal.
             // Slumpa och para ihop spelarna.
             // Varje spelare får förekomma en gång.
             // Hantera även försök till otillåten lottning.
 
-            throw new NotImplementedException();
         }
     }
 }
