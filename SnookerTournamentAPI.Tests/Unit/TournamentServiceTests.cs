@@ -418,7 +418,7 @@ public class TournamentServiceTests
         Assert.Empty(actualPlayers);
     }
 
-    // Test 14
+    // Test 14 (1)
     // KRAV-07: Lottning kräver minst 8 spelare.
     [Fact]
     public async Task DrawMatchesAsync_TooFewPlayers_ReturnsNotEnoughPlayers()
@@ -438,5 +438,26 @@ public class TournamentServiceTests
         // Assert
         // LÄR: vi kontrollerar en egenskap i paketet, Status.
         Assert.Equal(DrawStatus.NotEnoughPlayers, actualResult.Status);
+    }
+
+    // Test 15 (2)
+    // KRAV-07: Lottning kräver ett jämnt antal spelare.
+    [Fact]
+    public async Task DrawMatchesAsync_OddNumberOfPlayers_ReturnsOddNumberOfPlayers()
+    {
+        // Arrange
+        // LÄR: 9 = minst 8 men udda. Bara jämnt-regeln bryts.
+        var players = CreatePlayers(9);
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(players);
+
+        // Act
+        var actualResult = await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
+
+        // Assert
+        Assert.Equal(DrawStatus.OddNumberOfPlayers, actualResult.Status);
+
     }
 }
