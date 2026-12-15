@@ -79,11 +79,17 @@ namespace SnookerTournamentAPI.Controllers
         [HttpPost("{id}/draw")]
         public async Task<IActionResult> DrawMatches(int id)
         {
-            var matches =
+            var result =
                 await _tournamentService.DrawMatchesAsync(id);
 
-            // TODO JILL: här har vi ett serverfel tills DrawMatchesAsync implementerats (KRAV-07).
-            return Ok(matches);
+            // LÄR: samma mönster som Register: status → statuskod.
+            return result.Status switch
+            {
+                DrawStatus.Success => Ok(result.Matches),
+                DrawStatus.NotEnoughPlayers => BadRequest("Minst 8 spelare krävs för lottning."),
+                DrawStatus.OddNumberOfPlayer => BadRequest("Antalet spelare måste vara jämt för lottningen."),
+                _ => StatusCode(500)
+            };
         }
     }
 }

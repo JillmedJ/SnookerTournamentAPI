@@ -79,18 +79,20 @@ namespace SnookerTournamentAPI.Services
             return await _tournamentRepository.GetPlayersAsync(tournamentId);
         }
 
-        public async Task<List<Match>> DrawMatchesAsync(int tournamentId)
+        public async Task<DrawResult> DrawMatchesAsync(int tournamentId)
         {
-            var players = await _tournamentRepository
-                .GetPlayersAsync(tournamentId);
+            var players = await _tournamentRepository.GetPlayersAsync(tournamentId);
 
+            // TODO KRAV-07: kontrollera minst 8 och jämnt antal (TDD).
             // Skapa lottningen
             // Vad händer om någon försöker lotta sju spelare?
             var matches = CreateDraw(tournamentId, players);
 
             await _tournamentRepository.AddMatchesAsync(matches);
 
-            return matches;           
+            // LÄR: status och matcher i ett paket, som controllern packar upp.
+            // LÄR: new är objektinitierare skapar och fyller objektet
+            return new DrawResult { Status = DrawStatus.Success, Matches = matches };   
         }
 
         private List<Match> CreateDraw(int tournamentId, List<Player> players)
