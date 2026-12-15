@@ -3,6 +3,7 @@ using SnookerTournamentAPI.Models;
 using SnookerTournamentAPI.Repositories;
 using SnookerTournamentAPI.Services;
 using SnookerTournamentAPI.Services.Results;
+using System.Reflection;
 
 namespace SnookerTournamentAPI.Tests.Unit;
 
@@ -55,6 +56,22 @@ public class TournamentServiceTests
         _playerRepositoryMock
             .Setup(repository => repository.GetByIdAsync(ExistingPlayerId))
             .ReturnsAsync(existingPlayer);
+    }
+
+    // LÄR: skapar en lista med "count" påhittade spelare, id 1, 2, 3 … upp till x (ex i test 13 x=6)
+    // LÄR: linq gör om varje tal till en spelare
+    // LÄR: iom static så använder inte metoden något fält och därmed inte heller några mockar, utan bara sin egen paramater 
+    private static List<Player> CreatePlayers(int count)
+    {
+        return Enumerable.Range(1, count)
+            .Select(id => new Player
+            {
+                Id = id,
+                FirstName = $"Player{id}",
+                LastName = $"Test{id}",
+                Email = $"player{id}@example.com"
+            })
+            .ToList();
     }
 
     // Test 1
@@ -356,15 +373,15 @@ public class TournamentServiceTests
         var expectedPlayers = new List<Player>
         {
             new Player
-            { 
-                Id = 14, FirstName = "TestFirstName", 
+            {
+                Id = 14, FirstName = "TestFirstName",
                  LastName = "TestLastName",
                  Email = "existingplayer@example.com"
             },
             new Player
             {
-                Id = 15, FirstName = "SecondFirstName", 
-                LastName = "SecondLastName", 
+                Id = 15, FirstName = "SecondFirstName",
+                LastName = "SecondLastName",
                 Email = "secondplayer@example.com"
             },
         };
@@ -399,5 +416,27 @@ public class TournamentServiceTests
         // Assert
         // LÄR: Assert.Empty kontrollerar att listan finns men saknar element. Den fallerar också om listan är null.
         Assert.Empty(actualPlayers);
+    }
+
+    // Test 14
+    // KRAV-07: Lottning kräver minst 8 spelare.
+    [Fact]
+    public async Task DrawMatchesAsync_TooFewPlayers_ReturnsNotEnoughPlayers()
+    {
+        // Arrange
+        // LÄR: 6 = jämnt men för få. Bara en regel bryts (en anledning att fallera).
+        var players = CreatePlayers(6);
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(players);
+
+        // Act
+        // LÄR: result är ett DrawResult, alltså ett paket med Status och Matches.
+        var actualResult = await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
+
+        // Assert
+        // LÄR: vi kontrollerar en egenskap i paketet, Status.
+        Assert.Equal(DrawStatus.NotEnoughPlayers, actualResult.Status);
     }
 }
