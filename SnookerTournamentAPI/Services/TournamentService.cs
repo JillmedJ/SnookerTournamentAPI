@@ -6,6 +6,9 @@ namespace SnookerTournamentAPI.Services
 {
     public class TournamentService : ITournamentService
     {
+        // LÄR: KRAV-07: minsta antal spelare för lottning.
+        private const int MinPlayersForDraw = 8;
+
         private readonly ITournamentRepository _tournamentRepository;
         private readonly IPlayerRepository _playerRepository;
 
@@ -83,7 +86,15 @@ namespace SnookerTournamentAPI.Services
         {
             var players = await _tournamentRepository.GetPlayersAsync(tournamentId);
 
-            // TODO KRAV-07: kontrollera minst 8 och jämnt antal (TDD).
+            // KRAV-07: minst 8 spelare
+            // LÄR: "minst 8" → neka om FÄRRE än 8 (< inte <=).
+            if (players.Count < MinPlayersForDraw)
+            {
+                // LÄR: Matches behöver inte anges, = new() i DrawResult ger en tom lista.
+                return new DrawResult { Status = DrawStatus.NotEnoughPlayers };
+            }
+
+            // TODO KRAV-07: jämnt antal.
             // Skapa lottningen
             // Vad händer om någon försöker lotta sju spelare?
             var matches = CreateDraw(tournamentId, players);
