@@ -94,16 +94,23 @@ namespace SnookerTournamentAPI.Services
                 return new DrawResult { Status = DrawStatus.NotEnoughPlayers };
             }
 
-            // TODO KRAV-07: jämnt antal.
-            // Skapa lottningen
-            // Vad händer om någon försöker lotta sju spelare?
+            // KRAV-07: jämnt antal, så att alla får en motståndare.
+            // LÄR: % (modulo) = resten vid division. Udda tal har resten 1 vid delning med 2.
+            if (players.Count % 2 != 0)
+            {
+                return new DrawResult { Status = DrawStatus.OddNumberOfPlayers };
+            }
+
+
             var matches = CreateDraw(tournamentId, players);
 
             await _tournamentRepository.AddMatchesAsync(matches);
 
             // LÄR: status och matcher i ett paket, som controllern packar upp.
             // LÄR: new är objektinitierare skapar och fyller objektet
-            return new DrawResult { Status = DrawStatus.Success, Matches = matches };   
+            return new DrawResult { Status = DrawStatus.Success, Matches = matches };
+
+            // Skapa lottningen
         }
 
         private List<Match> CreateDraw(int tournamentId, List<Player> players)
