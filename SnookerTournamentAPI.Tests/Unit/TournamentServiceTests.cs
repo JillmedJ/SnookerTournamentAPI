@@ -543,4 +543,26 @@ public class TournamentServiceTests
             .Verify(repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
             Times.Never);
     }
+
+    // Test 19 (6)
+    // KRAV-07: En nekad lottning (udda antal) sparas inte.
+    [Fact]
+    public async Task DrawMatchesAsync_OddNumberOfPlayers_DoesNotAddMatches()
+    {
+        // Arrange
+        // LÄR: 9 = minst 8 men udda. Bara regeln om jämnt antal bryts.
+        var players = CreatePlayers(9);
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(players);
+
+        // Act
+        await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
+
+        // Assert
+        _tournamentRepositoryMock
+            .Verify(repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
+            Times.Never);
+    }
 }
