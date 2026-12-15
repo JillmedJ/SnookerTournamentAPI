@@ -87,7 +87,7 @@ namespace SnookerTournamentAPI.Controllers
             {
                 DrawStatus.Success => Ok(result.Matches),
                 DrawStatus.NotEnoughPlayers => BadRequest("Minst 8 spelare krävs för lottning."),
-                DrawStatus.OddNumberOfPlayers => BadRequest("Antalet spelare måste vara jämt för lottningen."),
+                DrawStatus.OddNumberOfPlayers => BadRequest("Antalet spelare måste vara jämnt för lottningen."),
                 _ => StatusCode(500)
             };
         }

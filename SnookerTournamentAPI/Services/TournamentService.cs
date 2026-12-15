@@ -101,7 +101,6 @@ namespace SnookerTournamentAPI.Services
                 return new DrawResult { Status = DrawStatus.OddNumberOfPlayers };
             }
 
-
             var matches = CreateDraw(tournamentId, players);
 
             await _tournamentRepository.AddMatchesAsync(matches);
@@ -109,8 +108,6 @@ namespace SnookerTournamentAPI.Services
             // LÄR: status och matcher i ett paket, som controllern packar upp.
             // LÄR: new är objektinitierare skapar och fyller objektet
             return new DrawResult { Status = DrawStatus.Success, Matches = matches };
-
-            // Skapa lottningen
         }
 
         private List<Match> CreateDraw(int tournamentId, List<Player> players)
@@ -138,10 +135,6 @@ namespace SnookerTournamentAPI.Services
             }
 
             return matches;
-            // Kontrollera minst 8 deltagare och jämnt antal.
-            // Slumpa och para ihop spelarna.
-            // Varje spelare får förekomma en gång.
-            // Hantera även försök till otillåten lottning.
         }
     }
 }
