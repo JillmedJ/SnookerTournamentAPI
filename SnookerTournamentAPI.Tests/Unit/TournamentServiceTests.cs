@@ -490,4 +490,35 @@ public class TournamentServiceTests
             repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
             Times.Once);
     }
+    // Test 17 (4)
+    // KRAV-07: Inte mot sig själv och inte med någon annan spelare också
+    [Fact]
+    public async Task DrawMatchesAsync_EightPlayers_EachPlayerInExactlyOneMatch()
+    {
+        // Arrange
+        // LÄR: samma situation som test 16, men en annan sak kontrolleras.
+        var players = CreatePlayers(8);
+
+        _tournamentRepositoryMock
+            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
+            .ReturnsAsync(players);
+
+        // Act
+        var actualResult = await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
+
+        // Assert
+        // LÄR: steg 1 och 2, plocka ut båda id:na ur varje match (8 id) och sortera dem.
+        var actualPlayerIds = actualResult.Matches
+            .SelectMany(match => new int[] { match.Player1Id, match.Player2Id })
+            .OrderBy(id => id)
+            .ToList();
+
+        // LÄR: det vi skickade in, alltså 1, 2, 3 … 8.
+        var expectedPlayerIds = players
+            .Select(player => player.Id)
+            .ToList();
+
+        // LÄR: steg 3, jämför plats för plats. En dubblett eller en saknad spelare → rött.
+        Assert.Equal(expectedPlayerIds, actualPlayerIds);
+    }
 }
