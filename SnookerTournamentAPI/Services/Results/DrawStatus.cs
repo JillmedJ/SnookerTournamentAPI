@@ -5,5 +5,5 @@ public enum DrawStatus
 {
     Success,
     NotEnoughPlayers,
-    OddNumberOfPlayer
+    OddNumberOfPlayers
 }
