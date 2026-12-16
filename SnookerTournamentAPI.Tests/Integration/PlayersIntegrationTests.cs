@@ -73,4 +73,28 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
         // LÄR: i integrationstester är statuskoden det som syns utåt, alltså det användaren får
         Assert.Equal(HttpStatusCode.Conflict, actualResponse.StatusCode);
     }
+
+    // Integrationstest 2 · KRAV-01
+    // Test case: a player with a unique email can be registered
+    // Type: Happy path (positivt test) · Integration test (integrationstest)
+    // Preconditions: empty database, no players with the same email exists
+    // Test data: a new player with unique@example.com
+    // Expected result: 201 Created
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
+    // LÄR:TDD role forts. koden finns nämligen redan, vilket innebär att det blir grönt direkt (ej rött, då hade det varit drivande)
+    [Fact]
+    public async Task PostPlayer_UniqueEmail_ReturnsCreated()
+    {
+        // Arrange
+        // LÄR: ingen förutsättning behöver skapas, eftersom ResetDatabase() redan har tömt tabellerna
+        var newPlayer = new Player { FirstName = "New", LastName = "Player", Email = "unique@example.com" };
+
+        // Act
+        var actualResponse = await _httpClient.PostAsJsonAsync("/api/Players", newPlayer);
+
+        // Assert
+        // LÄR: HttpStatusCode.Created = 201, det som CreatedAtAction i controllern ger
+        Assert.Equal(HttpStatusCode.Created, actualResponse.StatusCode);
+    }
+
 }
