@@ -50,7 +50,7 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
     // Preconditions: a player with duplicate@example.com exists
     // Test data: a new player with the same email
     // Expected result: 409 Conflict
-    // Skyddande
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
     public async Task PostPlayer_EmailAlreadyExists_ReturnsConflict()
     {
@@ -72,7 +72,5 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
         // Assert
         // LÄR: i integrationstester är statuskoden det som syns utåt, alltså det användaren får
         Assert.Equal(HttpStatusCode.Conflict, actualResponse.StatusCode);
-
     }
-
 }
