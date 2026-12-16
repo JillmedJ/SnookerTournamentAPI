@@ -15,8 +15,8 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
     private const string TestConnectionString =
         "Server=localhost;Database=SnookerMatchDb_Test;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True";
 
-    // LÄR: steg 2 i flödet: registrera DbContext igen, samma motor (SQL Server)
-    // LÄR: men mot SnookerMatchDb_Test. Samma anrop som i Program.cs, med en annan sträng.
+    // LÄR: override = vi skriver över en metod som basklassen redan har.
+    // LÄR: ConfigureWebHost körs när API:t startas, och här får vi ändra inställningarna.
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureServices(services =>
@@ -32,7 +32,10 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
 
             }
 
-            // LÄR: steg 2 (del 2): här läggs den nya registreringen till, mot SnookerMatchDb_Test
+            // LÄR: steg 2 i flödet: registrera DbContext igen, samma motor (SQL Server)
+            // LÄR: men mot SnookerMatchDb_Test. Samma anrop som i Program.cs, med en annan sträng.
+            services.AddDbContext<ApplicationDbContext>(options =>
+                        options.UseSqlServer(TestConnectionString));
         });
     }
 }
