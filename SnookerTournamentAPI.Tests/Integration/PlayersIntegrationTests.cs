@@ -1,6 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using SnookerTournamentAPI.Data;
+using SnookerTournamentAPI.Models;
+using System.Net;
+using System.Net.Http.Json;
 
 namespace SnookerTournamentAPI.Tests.Integration;
 
@@ -40,4 +43,36 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
         context.Players.ExecuteDelete();
         context.Tournaments.ExecuteDelete();
     }
+
+    // Integrationstest 1 · KRAV-01
+    // Test case: two players cannot be registered with the same email
+    // Type: Negative test (negativt test) · Integration test (integrationstest)
+    // Preconditions: a player with duplicate@example.com exists
+    // Test data: a new player with the same email
+    // Expected result: 409 Conflict
+    // Skyddande
+    [Fact]
+    public async Task PostPlayer_EmailAlreadyExists_ReturnsConflict()
+    {
+        // Arrange
+        // LÄR: förutsättningen (precondition) skapas av testet självt, via API:t som en riktig användare
+        var existingPlayer = new Player { FirstName = "Existing", LastName = "Player", Email = "duplicate@example.com" };
+
+        var arrangeResponse = await _httpClient.PostAsJsonAsync("/api/Players", existingPlayer);
+        // LÄR: kontroll av förutsättningen: misslyckades första anropet stoppar testet HÄR,
+        // LÄR: med ett tydligt fel, i stället för att ge ett missvisande svar i Assert
+        // LÄR: kastar ett fel om icke 2XX-svar (kallas guard assertion och kontrollerar förutsättningen)
+        arrangeResponse.EnsureSuccessStatusCode();
+
+        var newPlayer = new Player { FirstName = "New", LastName = "Player", Email = "duplicate@example.com" };
+
+        // Act
+        var actualResponse = await _httpClient.PostAsJsonAsync("/api/Players", newPlayer);
+
+        // Assert
+        // LÄR: i integrationstester är statuskoden det som syns utåt, alltså det användaren får
+        Assert.Equal(HttpStatusCode.Conflict, actualResponse.StatusCode);
+
+    }
+
 }
