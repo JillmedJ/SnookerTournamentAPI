@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Hosting;             // LÄR: IWebHostBuilder (bygger värden som kör API:t)
 using Microsoft.AspNetCore.Mvc.Testing;         // LÄR: WebApplicationFactory, från paketet Mvc.Testing
-using Microsoft.EntityFrameworkCore;            // LÄR: DbContextOptions
-using Microsoft.Extensions.DependencyInjection; // LÄR: ConfigureServices, Remove
+using Microsoft.EntityFrameworkCore;            // LÄR: DbContextOptions och till ResetDatabased()
+using Microsoft.Extensions.DependencyInjection; // LÄR: ConfigureServices, Remove och till ResetDatabased()
 using SnookerTournamentAPI.Data;                // LÄR: ApplicationDbContext
 
 namespace SnookerTournamentAPI.Tests.Integration;
@@ -37,5 +37,21 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
             services.AddDbContext<ApplicationDbContext>(options =>
                         options.UseSqlServer(TestConnectionString));
         });
+    }
+
+    // LÄR: tömmer alla fyra tabellerna, även startdatan från DataInitializer (beslut A).
+    public void ResetDatabase()
+    {
+        // LÄR: ett scope = en "arbetsomgång". DbContext är registrerad som Scoped,
+        // LÄR: så den måste hämtas inifrån ett scope. using = scopet stängs när metoden är klar.
+        using var scope = Services.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        // LÄR: barnen före föräldrarna (foreign keys). ExecuteDelete() kör DELETE direkt
+        // LÄR: i databasen, rad för rad i den här ordningen.
+        context.Matches.ExecuteDelete();
+        context.TournamentRegistrations.ExecuteDelete();
+        context.Players.ExecuteDelete();
+        context.Tournaments.ExecuteDelete();
     }
 }

@@ -7,6 +7,9 @@ using System.Net.Http.Json;
 
 namespace SnookerTournamentAPI.Tests.Integration;
 
+// LÄR: samma collection-namn = xUnit kör klasserna EFTER varandra, inte parallellt.
+// LÄR: Behövs eftersom alla integrationstester delar SnookerMatchDb_Test.
+[Collection("Integration")]
 // LÄR: IClassFixture<T> = xUnit skapar fabriken EN gång för hela klassen och delar den
 // LÄR: mellan testerna. Att starta API:t tar tid, så det ska inte göras inför varje test.
 public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
@@ -25,23 +28,7 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
         _testWebApplicationFactory = testWebApplicationFactory;
         _httpClient = testWebApplicationFactory.CreateClient(); // LÄR: här startar API:t första gången → Program.Main körs
 
-        ResetDatabase();   // LÄR: känt läge (known state) före varje test: tomma tabeller
-    }
-
-    // LÄR: tömmer alla fyra tabellerna, även startdatan från DataInitializer (beslut A).
-    private void ResetDatabase()
-    {
-        // LÄR: ett scope = en "arbetsomgång". DbContext är registrerad som Scoped,
-        // LÄR: så den måste hämtas inifrån ett scope. using = scopet stängs när metoden är klar.
-        using var scope = _testWebApplicationFactory.Services.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-
-        // LÄR: barnen före föräldrarna (foreign keys). ExecuteDelete() kör DELETE direkt
-        // LÄR: i databasen, rad för rad i den här ordningen.
-        context.Matches.ExecuteDelete();
-        context.TournamentRegistrations.ExecuteDelete();
-        context.Players.ExecuteDelete();
-        context.Tournaments.ExecuteDelete();
+        _testWebApplicationFactory.ResetDatabase();   // LÄR: känt läge (known state) före varje test: tomma tabeller, metoden ligger i fabriken
     }
 
     // Integrationstest 1 · KRAV-01
@@ -96,5 +83,4 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
         // LÄR: HttpStatusCode.Created = 201, det som CreatedAtAction i controllern ger
         Assert.Equal(HttpStatusCode.Created, actualResponse.StatusCode);
     }
-
 }
