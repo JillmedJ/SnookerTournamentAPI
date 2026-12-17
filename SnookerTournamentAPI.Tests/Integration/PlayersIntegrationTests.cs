@@ -33,6 +33,7 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
 
     // Integrationstest 1 · KRAV-01
     // Test case: two players cannot be registered with the same email
+    // Endpoint: POST /api/Players
     // Type: Negative test (negativt test) · Integration test (integrationstest)
     // Preconditions: a player with duplicate@example.com exists
     // Test data: a new player with the same email
