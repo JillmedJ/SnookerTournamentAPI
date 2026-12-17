@@ -1,6 +1,7 @@
+using Azure;
+using SnookerTournamentAPI.Models;      // LÄR: Player
 using System.Net;                       // LÄR: HttpStatusCode
 using System.Net.Http.Json;             // LÄR: PostAsJsonAsync, ReadFromJsonAsync
-using SnookerTournamentAPI.Models;      // LÄR: Player
 
 namespace SnookerTournamentAPI.Tests.Integration;
 
@@ -75,5 +76,43 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
 
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); // LÄR: förväntat först, faktiskt sedan
+    }
+
+    // Integrationstest 4 · KRAV-05
+    // Test case: a player cannot be registered when the tournament already has 16 players
+    // Endpoint: POST /api/Tournaments/{id}/registrations
+    // Type: Negative test (negativt test) · Boundary value (gränsvärde, 17 = first value above the limit) · Integration test (integrationstest)
+    // Preconditions: one tournament with 16 registered players, and one more player who exists but is not registered
+    // Test data: tournament "Full Open", players player1@example.com – player16@example.com, extra player extra@example.com
+    // Expected result: 409 Conflict "Turneringen är full."
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
+    [Fact]
+    [Trait("Reqirement", "KRAV-05")]
+    public async Task PostRegistration_TournamentIsFull_ReturnsConflict()
+    {
+        // Arrange
+        const int maxParticipants = 16;
+
+        var tournamentId = _testWebApplicationFactory.CreateTournament("Full Open");
+
+        for (var i = 1; i <= maxParticipants; i++)
+        {
+            var registeredPlayerId = await CreatePlayerAsync(
+                $"Player{i}", "Registered", $"player{i}@example.com");   // LÄR: i i e-posten → unik adress varje varv (annars stoppar KRAV-01)
+
+            var registration = await PostRegistrationAsync(tournamentId, registeredPlayerId);
+            registration.EnsureSuccessStatusCode(); // LÄR: guard – plats 1–16 MÅSTE gå in, annars är förutsättningen fel
+        }
+
+        var extraPlayerId = await CreatePlayerAsync("Extra", "Player", "extra@example.com");   // LÄR: finns, men är inte anmäld
+
+        // Act
+        var response = await PostRegistrationAsync(tournamentId, extraPlayerId); // LÄR: spelare nr 17
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+
+        var message = await response.Content.ReadAsStringAsync(); // LÄR: svarets body som text
+        Assert.Contains("Turneringen är full", message);  // LÄR: rätt ANLEDNING – inte "redan anmäld", som också ger 409
     }
 }
