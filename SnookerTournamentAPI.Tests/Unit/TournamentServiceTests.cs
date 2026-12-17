@@ -49,8 +49,8 @@ public class TournamentServiceTests
         var existingPlayer = new Player
         {
             Id = ExistingPlayerId,
-            FirstName = "TestFirstName",
-            LastName = "TestLastName",
+            FirstName = "Existing",
+            LastName = "Player",
             Email = "existingplayer@example.com"
         };
 
@@ -75,9 +75,15 @@ public class TournamentServiceTests
             .ToList();
     }
 
-    // Test 1
-    // KRAV-03: En spelare som inte finns kan inte anmälas.
+    // Test 1 (1) · KRAV-03
+    // Test case: a player who does not exist cannot be registered
+    // Type: Error handling (felhantering) · Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: tournament 3 exists, the player mock returns null for id 9999
+    // Test data: tournamentId 3, nonExistingPlayerId 9999
+    // Expected result: PlayerNotFound
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-03")]
     public async Task RegisterPlayerAsync_PlayerDoesNotExist_ReturnsPlayerNotFound()
     {
         // Arrange
@@ -97,9 +103,15 @@ public class TournamentServiceTests
         Assert.Equal(RegistrationResult.PlayerNotFound, actualResult);
     }
 
-    // Test 2
-    // KRAV-03: En spelare som inte finns får inte sparas som anmäld.
+    // Test 2 (2) · KRAV-03
+    // Test case: a registration for a player who does not exist is not saved
+    // Type: Error handling (felhantering) · Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: tournament 3 exists, the player mock returns null for id 9999
+    // Test data: tournamentId 3, nonExistingPlayerId 9999
+    // Expected result: AddRegistrationAsync is never called (Verify Times.Never)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-03")]
     public async Task RegisterPlayerAsync_PlayerDoesNotExist_DoesNotAddRegistration()
     {
         // Arrange
@@ -122,9 +134,15 @@ public class TournamentServiceTests
             Times.Never);
     }
 
-    // Test 3
-    // KRAV-03: En registrerad spelare kan anmälas.
+    // Test 3 (3) · KRAV-03
+    // Test case: a registered player can be registered for a tournament
+    // Type: Happy path (positive test) · Unit test (enhetstest)
+    // Preconditions: tournament 3 and player 14 exist, the player is not registered for the tournament
+    // Test data: tournamentId 3, playerId 14
+    // Expected result: Success, and AddRegistrationAsync is called once
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-03")]
     public async Task RegisterPlayerAsync_RegisteredPlayer_ReturnsSuccess()
     {
         // Arrange
@@ -143,9 +161,15 @@ public class TournamentServiceTests
             Times.Once);
     }
 
-    // Test 4
-    // KRAV-04: En spelare kan inte anmälas två gånger.
+    // Test 4 (1) · KRAV-04
+    // Test case: the same player cannot be registered twice for the same tournament
+    // Type: Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: tournament 3 and player 14 exist, and the player is already registered for the tournament
+    // Test data: tournamentId 3, playerId 14
+    // Expected result: AlreadyRegistered
+    // TDD role: Test-first (drivande) · RED 2ce79d0 → GREEN 9b67d22
     [Fact]
+    [Trait("Requirement", "KRAV-04")]
     public async Task RegisterPlayerAsync_PlayerAlreadyRegistered_ReturnsAlreadyRegistered()
     {
         // Arrange
@@ -166,9 +190,15 @@ public class TournamentServiceTests
         Assert.Equal(RegistrationResult.AlreadyRegistered, actualResult);
     }
 
-    // Test 5
-    // KRAV-04: En dubbelanmälan sparas inte.
+    // Test 5 (2) · KRAV-04
+    // Test case: a duplicate registration is not saved
+    // Type: Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: tournament 3 and player 14 exist, and the player is already registered for the tournament
+    // Test data: tournamentId 3, playerId 14
+    // Expected result: AddRegistrationAsync is never called (Verify Times.Never)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-04")]
     public async Task RegisterPlayerAsync_PlayerAlreadyRegistered_DoesNotAddRegistration()
     {
         // Arrange
@@ -188,9 +218,15 @@ public class TournamentServiceTests
             Times.Never);
     }
 
-    // Test 6
-    // KRAV-04: En spelare som är anmäld till en turnering kan anmälas till en annan.
+    // Test 6 (3) · KRAV-04
+    // Test case: a player registered for another tournament can be registered for this one
+    // Type: Edge case (kantfall) · Happy path (positive test) · Unit test (enhetstest)
+    // Preconditions: tournament 3 and player 14 exist, the player is registered for tournament 5 but not for tournament 3
+    // Test data: tournamentId 3, otherTournamentId 5, playerId 14
+    // Expected result: Success, and AddRegistrationAsync is called once
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-04")]
     public async Task RegisterPlayerAsync_PlayerRegisteredInOtherTournament_ReturnsSuccess()
     {
         // Arrange
@@ -226,9 +262,15 @@ public class TournamentServiceTests
             Times.Once);
     }
 
-    // Test 7
-    // KRAV-03: En spelare kan inte anmälas till en turnering som inte finns.
+    // Test 7 (4) · KRAV-03
+    // Test case: a player cannot be registered for a tournament that does not exist
+    // Type: Error handling (felhantering) · Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: player 14 exists, the tournament mock returns null for id 9999
+    // Test data: nonExistingTournamentId 9999, playerId 14
+    // Expected result: TournamentNotFound
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-03")]
     public async Task RegisterPlayerAsync_TournamentDoesNotExist_ReturnsTournamentNotFound()
     {
         // Arrange
@@ -253,9 +295,15 @@ public class TournamentServiceTests
         Assert.Equal(RegistrationResult.TournamentNotFound, actualResult);
     }
 
-    // Test 8
-    // KRAV-03: En anmälan till en turnering som inte finns sparas inte.
+    // Test 8 (5) · KRAV-03
+    // Test case: a registration for a tournament that does not exist is not saved
+    // Type: Error handling (felhantering) · Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: player 14 exists, the tournament mock returns null for id 9999
+    // Test data: nonExistingTournamentId 9999, playerId 14
+    // Expected result: AddRegistrationAsync is never called (Verify Times.Never)
+    // TDD role: Regression test (skyddande) · not yet verified with deliberate bug (the test was empty when first committed)
     [Fact]
+    [Trait("Requirement", "KRAV-03")]
     public async Task RegisterPlayerAsync_TournamentDoesNotExist_DoesNotAddRegistration()
     {
         // Arrange
@@ -279,9 +327,15 @@ public class TournamentServiceTests
             Times.Never);
     }
 
-    // Test 9
-    // KRAV-05: En turnering kan ha max 16 deltagare.
+    // Test 9 (1) · KRAV-05
+    // Test case: a player cannot be registered when the tournament already has 16 players
+    // Type: Negative test (negativt test) · Boundary value (gränsvärde, 17 = first value above the limit) · Unit test (enhetstest)
+    // Preconditions: tournament 3 and player 14 exist, the tournament has 16 registrations
+    // Test data: registration count 16
+    // Expected result: TournamentFull
+    // TDD role: Test-first (drivande) · RED f4b0b93 → GREEN ec18dc7
     [Fact]
+    [Trait("Requirement", "KRAV-05")]
     public async Task RegisterPlayerAsync_TournamentIsFull_ReturnsTournamentFull()
     {
         // Arrange
@@ -306,9 +360,15 @@ public class TournamentServiceTests
         Assert.Equal(RegistrationResult.TournamentFull, actualResult);
     }
 
-    // Test 10
-    // KRAV-05: Den sextonde spelaren kan anmälas.
+    // Test 10 (2) · KRAV-05
+    // Test case: the sixteenth player can be registered
+    // Type: Happy path (positive test) · Boundary value (gränsvärde, 16 = last allowed) · Unit test (enhetstest)
+    // Preconditions: tournament 3 and player 14 exist, the tournament has 15 registrations
+    // Test data: registration count 15
+    // Expected result: Success, and AddRegistrationAsync is called once
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-05")]
     public async Task RegisterPlayerAsync_OneSpotLeftInTournament_ReturnsSuccess()
     {
         // Arrange
@@ -337,9 +397,15 @@ public class TournamentServiceTests
             Times.Once);
     }
 
-    // Test 11
-    // KRAV-05: En anmälan till en full turnering sparas inte.
+    // Test 11 (3) · KRAV-05
+    // Test case: a registration for a full tournament is not saved
+    // Type: Negative test (negativt test) · Boundary value (gränsvärde, 17) · Unit test (enhetstest)
+    // Preconditions: tournament 3 and player 14 exist, the tournament has 16 registrations
+    // Test data: registration count 16
+    // Expected result: AddRegistrationAsync is never called (Verify Times.Never)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-05")]
     public async Task RegisterPlayerAsync_TournamentIsFull_DoesNotAddRegistration()
     {
         // Arrange
@@ -364,9 +430,15 @@ public class TournamentServiceTests
             Times.Never);
     }
 
-    // Test 12
-    // KRAV-06: Deltagarna i en turnering kan hämtas.
+    // Test 12 (1) · KRAV-06
+    // Test case: the players registered for a tournament can be retrieved
+    // Type: Happy path (positive test) · Unit test (enhetstest)
+    // Preconditions: the repository mock returns two players for tournament 3
+    // Test data: two players, existingplayer@example.com and secondplayer@example.com
+    // Expected result: the same list as the mock returned
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-06")]
     public async Task GetPlayersAsync_PlayersRegistered_ReturnsPlayers()
     {
         // Arrange
@@ -375,14 +447,14 @@ public class TournamentServiceTests
         {
             new Player
             {
-                Id = 14, FirstName = "TestFirstName",
-                 LastName = "TestLastName",
-                 Email = "existingplayer@example.com"
+                Id = 14, FirstName = "Existing",
+                LastName = "Player",
+                Email = "existingplayer@example.com"
             },
             new Player
             {
-                Id = 15, FirstName = "SecondFirstName",
-                LastName = "SecondLastName",
+                Id = 15, FirstName = "Second",
+                LastName = "Player",
                 Email = "secondplayer@example.com"
             },
         };
@@ -401,8 +473,15 @@ public class TournamentServiceTests
         Assert.Equal(expectedPlayers, actualPlayers);
     }
 
-    // Test 13
+    // Test 13 (2) · KRAV-06
+    // Test case: a tournament without players returns an empty list, not null
+    // Type: Boundary value (gränsvärde, 0 players) · Unit test (enhetstest)
+    // Preconditions: the repository mock returns an empty list for tournament 3
+    // Test data: tournamentId 3
+    // Expected result: an empty list (Assert.Empty)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-06")]
     public async Task GetPlayersAsync_NoPlayersRegistered_ReturnsEmptyList()
     {
         // Arrange
@@ -419,9 +498,15 @@ public class TournamentServiceTests
         Assert.Empty(actualPlayers);
     }
 
-    // Test 14 (1)
-    // KRAV-07: Lottning kräver minst 8 spelare.
+    // Test 14 (1) · KRAV-07
+    // Test case: a draw with fewer than 8 players is not allowed
+    // Type: Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: the tournament has 6 players (even, but too few)
+    // Test data: 6 players from CreatePlayers(6)
+    // Expected result: NotEnoughPlayers
+    // TDD role: Test-first (drivande) · RED 7108cd1 → GREEN d9caa05
     [Fact]
+    [Trait("Requirement", "KRAV-07")]
     public async Task DrawMatchesAsync_TooFewPlayers_ReturnsNotEnoughPlayers()
     {
         // Arrange
@@ -441,9 +526,15 @@ public class TournamentServiceTests
         Assert.Equal(DrawStatus.NotEnoughPlayers, actualResult.Status);
     }
 
-    // Test 15 (2)
-    // KRAV-07: Lottning kräver ett jämnt antal spelare.
+    // Test 15 (2) · KRAV-07
+    // Test case: a draw with an odd number of players is not allowed
+    // Type: Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: the tournament has 9 players (at least 8, but odd)
+    // Test data: 9 players from CreatePlayers(9)
+    // Expected result: OddNumberOfPlayers
+    // TDD role: Test-first (drivande) · RED 0d9f139 → GREEN ffedd27
     [Fact]
+    [Trait("Requirement", "KRAV-07")]
     public async Task DrawMatchesAsync_OddNumberOfPlayers_ReturnsOddNumberOfPlayers()
     {
         // Arrange
@@ -461,9 +552,15 @@ public class TournamentServiceTests
         Assert.Equal(DrawStatus.OddNumberOfPlayers, actualResult.Status);
     }
 
-    // Test 16 (3)
-    // KRAV-07: Lottning med 8 spelare ger 4 matcher.
+    // Test 16 (3) · KRAV-07
+    // Test case: a draw with 8 players returns four matches
+    // Type: Happy path (positive test) · Boundary value (gränsvärde, 8 = lowest allowed) · Unit test (enhetstest)
+    // Preconditions: the tournament has 8 players
+    // Test data: 8 players from CreatePlayers(8)
+    // Expected result: Success, 4 matches, and AddMatchesAsync is called once
+    // TDD role: Test-first (drivande) · RED bdb4413 → GREEN 5c6cc70 (fix b20f546)
     [Fact]
+    [Trait("Requirement", "KRAV-07")]
     public async Task DrawMatchesAsync_EightPlayers_ReturnsFourMatches()
     {
         // Arrange
@@ -490,9 +587,15 @@ public class TournamentServiceTests
             Times.Once);
     }
 
-    // Test 17 (4)
-    // KRAV-07: Inte mot sig själv och inte med någon annan spelare också
+    // Test 17 (4) · KRAV-07
+    // Test case: every player is in exactly one match, never against themselves
+    // Type: Happy path (positive test) · Unit test (enhetstest)
+    // Preconditions: the tournament has 8 players
+    // Test data: 8 players with id 1–8 from CreatePlayers(8)
+    // Expected result: the sorted player ids in the matches are 1–8 (no duplicates, nobody missing)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-07")]
     public async Task DrawMatchesAsync_EightPlayers_EachPlayerInExactlyOneMatch()
     {
         // Arrange
@@ -522,9 +625,15 @@ public class TournamentServiceTests
         Assert.Equal(expectedPlayerIds, actualPlayerIds);
     }
 
-    // Test 18 (5)
-    // KRAV-07: En nekad lottning (för få spelare) sparas inte.
+    // Test 18 (5) · KRAV-07
+    // Test case: a rejected draw (too few players) is not saved
+    // Type: Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: the tournament has 6 players
+    // Test data: 6 players from CreatePlayers(6)
+    // Expected result: AddMatchesAsync is never called (Verify Times.Never)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-07")]
     public async Task DrawMatchesAsync_TooFewPlayers_DoesNotAddMatches()
     {
         // Arrange
@@ -544,9 +653,15 @@ public class TournamentServiceTests
             Times.Never);
     }
 
-    // Test 19 (6)
-    // KRAV-07: En nekad lottning (udda antal) sparas inte.
+    // Test 19 (6) · KRAV-07
+    // Test case: a rejected draw (odd number of players) is not saved
+    // Type: Negative test (negativt test) · Unit test (enhetstest)
+    // Preconditions: the tournament has 9 players
+    // Test data: 9 players from CreatePlayers(9)
+    // Expected result: AddMatchesAsync is never called (Verify Times.Never)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-07")]
     public async Task DrawMatchesAsync_OddNumberOfPlayers_DoesNotAddMatches()
     {
         // Arrange
