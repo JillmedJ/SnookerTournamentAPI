@@ -48,6 +48,19 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         return await _httpClient.PostAsJsonAsync($"/api/Tournaments/{tournamentId}/registrations", playerId);
     }
 
+    // LÄR: syntax: async Task (utan <…>)	betyder: Metoden väntar på saker men lämnar inte tillbaka något. Det är void för asynkrona metoder
+    private async Task RegisterNewPlayersAsync(int tournamentId, int count)
+    {
+        for (var i = 1; i <= count; i++)
+        {
+            var playerId = await CreatePlayerAsync(
+                $"Player{i}", "Registered", $"player{i}@example.com"); // LÄR: i i e - posten → unik adress(KRAV-01)
+
+            var registration = await PostRegistrationAsync(tournamentId, playerId);
+            registration.EnsureSuccessStatusCode(); // LÄR: guard – varje anmälan i förutsättningen MÅSTE lyckas
+        }
+    }
+
     // Integrationstest 3 · KRAV-04
     // Test case: the same player cannot be registered twice for the same tournament
     // Endpoint: POST /api/Tournaments/{id}/registrations
@@ -95,14 +108,7 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
 
         var tournamentId = _testWebApplicationFactory.CreateTournament("Full Open");
 
-        for (var i = 1; i <= maxParticipants; i++)
-        {
-            var registeredPlayerId = await CreatePlayerAsync(
-                $"Player{i}", "Registered", $"player{i}@example.com");   // LÄR: i i e-posten → unik adress varje varv (annars stoppar KRAV-01)
-
-            var registration = await PostRegistrationAsync(tournamentId, registeredPlayerId);
-            registration.EnsureSuccessStatusCode(); // LÄR: guard – plats 1–16 MÅSTE gå in, annars är förutsättningen fel
-        }
+        await RegisterNewPlayersAsync(tournamentId, maxParticipants);   // LÄR: fyller turneringen med 16 spelare
 
         var extraPlayerId = await CreatePlayerAsync("Extra", "Player", "extra@example.com");   // LÄR: finns, men är inte anmäld
 
@@ -150,4 +156,9 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         Assert.Contains("registered@example.com", emails);      // LÄR: rätt spelare finns med
         Assert.DoesNotContain("other@example.com", emails);     // LÄR: fel turnerings spelare finns INTE med
     }
+
+
+
+
+
 }
