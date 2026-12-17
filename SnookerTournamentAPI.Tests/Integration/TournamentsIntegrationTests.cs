@@ -40,6 +40,13 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         return createdPlayer!.Id; // LÄR: ! = "jag lovar att den inte är null" (guard ovan har redan kollat svaret)
     }
 
+    // LÄR: hjälpmetod – anmäler en spelare till en turnering via API:t och lämnar tillbaka hela svaret
+    // LÄR: ingen guard här inne – i Act VILL vi kunna få 409, så testet bestämmer själv vad som ska kontrolleras
+    private async Task<HttpResponseMessage> PostRegistrationAsync(int tournamentId, int playerId)
+    {
+        return await _httpClient.PostAsJsonAsync($"/api/Tournaments/{tournamentId}/registrations", playerId);
+    }
+
     // Integrationstest 3 · KRAV-04
     // Test case: the same player cannot be registered twice for the same tournament
     // Endpoint: POST /api/Tournaments/{id}/registrations
@@ -59,12 +66,12 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         // förutsättning 2 – via API:t
         var playerId = await CreatePlayerAsync("Registered", "Player", "registered@example.com"); // LÄR: $"…{x}…" = stränginterpolering, id:t hamnar i URL:en (route)
 
-        var firstRegistration = await _httpClient.PostAsJsonAsync($"/api/Tournaments/{tournamentId}/registrations", playerId); // LÄR: body = bara talet, eftersom controllern tar [FromBody] int playerId
+        var firstRegistration = await PostRegistrationAsync(tournamentId, playerId); // LÄR: body = bara talet, eftersom controllern tar [FromBody] int playerId
 
         firstRegistration.EnsureSuccessStatusCode(); // LÄR: guard – förutsättning 3 måste ha lyckats
 
         // Act
-        var response = await _httpClient.PostAsJsonAsync($"/api/Tournaments/{tournamentId}/registrations", playerId); // LÄR: SAMMA spelare, SAMMA turnering, andra gången
+        var response = await PostRegistrationAsync(tournamentId, playerId); // LÄR: SAMMA spelare, SAMMA turnering, andra gången
 
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); // LÄR: förväntat först, faktiskt sedan
