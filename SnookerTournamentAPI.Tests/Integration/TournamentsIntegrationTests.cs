@@ -206,7 +206,9 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
 
         var message = await response.Content.ReadAsStringAsync();
-        Assert.Contains("jämnt", message);   // LÄR: rätt ANLEDNING – "för få" ger också 400, för att särskilja vilket 400 som är för detta tests resultat.
+        Assert.Contains("jämnt", message);   // LÄR: rätt ANLEDNING – "för få" ger också 400, för att tydliggöra/koppla ihop vilket 400 som är för detta tests resultat.
     }
+
+
 
 }
