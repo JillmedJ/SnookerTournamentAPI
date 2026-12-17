@@ -40,6 +40,7 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
     // Expected result: 409 Conflict
     // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
+    [Trait("Requirement", "KRAV-01")]
     public async Task PostPlayer_EmailAlreadyExists_ReturnsConflict()
     {
         // Arrange
@@ -72,6 +73,7 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
     // TDD role: Regression test (skyddande) · verified with deliberate bug
     // LÄR: TDD role forts. koden finns nämligen redan, vilket innebär att det blir grönt direkt (ej rött, då hade det varit drivande)
     [Fact]
+    [Trait("Requirement", "KRAV-01")]
     public async Task PostPlayer_UniqueEmail_ReturnsCreated()
     {
         // Arrange
@@ -84,5 +86,27 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
         // Assert
         // LÄR: HttpStatusCode.Created = 201, det som CreatedAtAction i controllern ger
         Assert.Equal(HttpStatusCode.Created, actualResponse.StatusCode);
+    }
+
+    // Integrationstest 8 · KRAV-02
+    // Test case: a player id that does not exist returns 404
+    // Endpoint: GET /api/Players/{id}
+    // Type: Error handling (felhantering) · Integration test (integrationstest)
+    // Preconditions: empty database, no player with id 9999 exists
+    // Test data: nonExistingId 9999
+    // Expected result: 404 Not Found
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
+    [Fact]
+    [Trait("Requirement", "KRAV-02")]
+    public async Task GetPlayer_NonExistingId_ReturnsNotFound()
+    {
+        // Arrange
+        const int nonExistingId = 9999;   // LÄR: vår regel för ett id som inte finns. Tabellen är tom (ResetDatabase), så inget behöver skapas
+
+        // Act
+        var response = await _httpClient.GetAsync($"/api/Players/{nonExistingId}");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);   // LÄR: controllern översätter null → 404
     }
 }
