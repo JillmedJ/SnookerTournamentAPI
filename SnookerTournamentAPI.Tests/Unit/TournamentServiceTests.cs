@@ -498,48 +498,25 @@ public class TournamentServiceTests
         Assert.Empty(actualPlayers);
     }
 
-    // Test 14 (1) · KRAV-07
-    // Test case: a draw with fewer than 8 players is not allowed
-    // Type: Negative test (negativt test) · Unit test (enhetstest)
-    // Preconditions: the tournament has 6 players (even, but too few)
-    // Test data: 6 players from CreatePlayers(6)
-    // Expected result: NotEnoughPlayers
-    // TDD role: Test-first (drivande) · RED 7108cd1 → GREEN d9caa05
-    [Fact]
+    // Test 14 (test 1 och test 2 för KRAV-07 blev ett test via Theory => (1)) · KRAV-07
+    // Test case: a draw is rejected when there are too few players or an odd number of players
+    // Type: Negative test (negativt test) · Equivalence Partitioning + Boundary Value Analysis (7 = just below the limit) · Unit test (enhetstest)
+    // Preconditions: the tournament has the given number of players
+    // Test data: 6 and 7 (too few), 9 and 11 (at least 8, but odd)
+    // Expected result: NotEnoughPlayers for 6 and 7, OddNumberOfPlayers for 9 and 11
+    // TDD role: REFACTOR of two test-first tests · RED 7108cd1 → GREEN d9caa05 (too few) · RED 0d9f139 → GREEN ffedd27 (odd)
+    // LÄR: [Theory] = samma test körs en gång per [InlineData]. Värdena hamnar i metodens parametrar, i samma ordning.
+    [Theory]
     [Trait("Requirement", "KRAV-07")]
-    public async Task DrawMatchesAsync_TooFewPlayers_ReturnsNotEnoughPlayers()
+    [InlineData(6, DrawStatus.NotEnoughPlayers)]     // LÄR: ekvivalensklass "för få"
+    [InlineData(7, DrawStatus.NotEnoughPlayers)]     // LÄR: gränsvärde, precis under 8 (nytt)
+    [InlineData(9, DrawStatus.OddNumberOfPlayers)]   // LÄR: minst 8 men udda
+    [InlineData(11, DrawStatus.OddNumberOfPlayers)]  // LÄR: en till i klassen "udda" (ny)
+    public async Task DrawMatchesAsync_InvalidNumberOfPlayers_ReturnsExpectedStatus(
+        int numberOfPlayers, DrawStatus expectedStatus)
     {
         // Arrange
-        // LÄR: 6 = jämnt men för få. Bara en regel bryts (en anledning att fallera).
-        var players = CreatePlayers(6);
-
-        _tournamentRepositoryMock
-            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
-            .ReturnsAsync(players);
-
-        // Act
-        // LÄR: result är ett DrawResult, alltså ett paket med Status och Matches.
-        var actualResult = await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
-
-        // Assert
-        // LÄR: vi kontrollerar en egenskap i paketet, Status.
-        Assert.Equal(DrawStatus.NotEnoughPlayers, actualResult.Status);
-    }
-
-    // Test 15 (2) · KRAV-07
-    // Test case: a draw with an odd number of players is not allowed
-    // Type: Negative test (negativt test) · Unit test (enhetstest)
-    // Preconditions: the tournament has 9 players (at least 8, but odd)
-    // Test data: 9 players from CreatePlayers(9)
-    // Expected result: OddNumberOfPlayers
-    // TDD role: Test-first (drivande) · RED 0d9f139 → GREEN ffedd27
-    [Fact]
-    [Trait("Requirement", "KRAV-07")]
-    public async Task DrawMatchesAsync_OddNumberOfPlayers_ReturnsOddNumberOfPlayers()
-    {
-        // Arrange
-        // LÄR: 9 = minst 8 men udda. Bara jämnt-regeln bryts.
-        var players = CreatePlayers(9);
+        var players = CreatePlayers(numberOfPlayers);   // LÄR: antalet kommer från [InlineData], inte en fast siffra
 
         _tournamentRepositoryMock
             .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
@@ -549,7 +526,7 @@ public class TournamentServiceTests
         var actualResult = await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
 
         // Assert
-        Assert.Equal(DrawStatus.OddNumberOfPlayers, actualResult.Status);
+        Assert.Equal(expectedStatus, actualResult.Status);   // LÄR: förväntat kommer också från [InlineData]
     }
 
     // Test 16 (3) · KRAV-07
@@ -626,54 +603,30 @@ public class TournamentServiceTests
     }
 
     // Test 18 (5) · KRAV-07
-    // Test case: a rejected draw (too few players) is not saved
-    // Type: Negative test (negativt test) · Unit test (enhetstest)
-    // Preconditions: the tournament has 6 players
-    // Test data: 6 players from CreatePlayers(6)
+    // Test case: a rejected draw (too few players or an odd number of players) is not saved
+    // Type: Negative test (negativt test) · Equivalence Partitioning + Boundary Value Analysis (7 = just below the limit) · Unit test (enhetstest)
+    // Preconditions: the tournament has the given number of players
+    // Test data: 6 and 7 (too few), 9 and 11 (at least 8, but odd)
     // Expected result: AddMatchesAsync is never called (Verify Times.Never)
-    // TDD role: Regression test (skyddande) · verified with deliberate bug
-    [Fact]
+    // TDD role: REFACTOR of two regression tests (skyddande) · verified with deliberate bug
+    // LÄR: tvillingen till test 14. Samma data, men här kontrolleras att inget SPARAS i stället för svaret.
+    [Theory]
     [Trait("Requirement", "KRAV-07")]
-    public async Task DrawMatchesAsync_TooFewPlayers_DoesNotAddMatches()
+    [InlineData(6)]    // LÄR: för få (det som gamla test 18 testade)
+    [InlineData(7)]    // LÄR: gränsvärde, precis under 8 (nytt)
+    [InlineData(9)]    // LÄR: minst 8 men udda (det som gamla test 19 testade)
+    [InlineData(11)]   // LÄR: en till udda
+    public async Task DrawMatchesAsync_InvalidNumberOfPlayers_DoesNotAddMatches(int numberOfPlayers)
     {
         // Arrange
-        // LÄR: samma situation som test 14, tvillingen kontrollerar sparandet.
-        var players = CreatePlayers(6);
+        var players = CreatePlayers(numberOfPlayers);
 
         _tournamentRepositoryMock
             .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
             .ReturnsAsync(players);
 
         // Act
-        await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
-
-        // Assert
-        _tournamentRepositoryMock
-            .Verify(repository => repository.AddMatchesAsync(It.IsAny<List<Match>>()),
-            Times.Never);
-    }
-
-    // Test 19 (6) · KRAV-07
-    // Test case: a rejected draw (odd number of players) is not saved
-    // Type: Negative test (negativt test) · Unit test (enhetstest)
-    // Preconditions: the tournament has 9 players
-    // Test data: 9 players from CreatePlayers(9)
-    // Expected result: AddMatchesAsync is never called (Verify Times.Never)
-    // TDD role: Regression test (skyddande) · verified with deliberate bug
-    [Fact]
-    [Trait("Requirement", "KRAV-07")]
-    public async Task DrawMatchesAsync_OddNumberOfPlayers_DoesNotAddMatches()
-    {
-        // Arrange
-        // LÄR: 9 = minst 8 men udda. Bara regeln om jämnt antal bryts.
-        var players = CreatePlayers(9);
-
-        _tournamentRepositoryMock
-            .Setup(repository => repository.GetPlayersAsync(ExistingTournamentId))
-            .ReturnsAsync(players);
-
-        // Act
-        await _tournamentService.DrawMatchesAsync(ExistingTournamentId);
+        await _tournamentService.DrawMatchesAsync(ExistingTournamentId);   // LÄR: svaret behövs inte, beviset finns i mocken
 
         // Assert
         _tournamentRepositoryMock
