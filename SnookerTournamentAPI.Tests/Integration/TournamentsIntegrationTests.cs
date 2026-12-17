@@ -157,8 +157,56 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         Assert.DoesNotContain("other@example.com", emails);     // LÄR: fel turnerings spelare finns INTE med
     }
 
+    // Integrationstest 6 · KRAV-07
+    // Test case: a draw with 8 registered players returns four matches
+    // Endpoint: POST /api/Tournaments/{id}/draw
+    // Type: Happy path (positive test) · Boundary value (gränsvärde, 8 = lowest allowed) · Integration test (integrationstest)
+    // Preconditions: one tournament with 8 registered players
+    // Test data: tournament "Draw Open", players player1@example.com – player8@example.com
+    // Expected result: 200 OK with 4 matches
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
+    [Fact]
+    [Trait("Requirement", "KRAV-07")]
+    public async Task PostDraw_EightPlayers_ReturnsFourMatches()
+    {
+        // Arrange
+        var tournamentId = _testWebApplicationFactory.CreateTournament("Draw Open");
+        await RegisterNewPlayersAsync(tournamentId, 8);
 
+        // Act
+        var response = await _httpClient.PostAsync($"/api/Tournaments/{tournamentId}/draw", null);   // LÄR: POST utan body
 
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
+        var matches = await response.Content.ReadFromJsonAsync<List<Match>>();   // LÄR: JSON-lista → List<Match>
+        Assert.Equal(4, matches!.Count);                                         // LÄR: 8 spelare två och två = 4 matcher
+    }
+
+    // Integrationstest 7 · KRAV-07
+    // Test case: a draw with an odd number of players is not allowed
+    // Endpoint: POST /api/Tournaments/{id}/draw
+    // Type: Negative test (negativt test) · Integration test (integrationstest)
+    // Preconditions: one tournament with 9 registered players
+    // Test data: tournament "Odd Open", players player1@example.com – player9@example.com
+    // Expected result: 400 Bad Request "Antalet spelare måste vara jämnt för lottningen."
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
+    [Fact]
+    [Trait("Requirement", "KRAV-07")]
+    public async Task PostDraw_OddNumberOfPlayers_ReturnsBadRequest()
+    {
+        // Arrange
+        var tournamentId = _testWebApplicationFactory.CreateTournament("Odd Open");
+        await RegisterNewPlayersAsync(tournamentId, 9);   // LÄR: 9 = över minimigränsen, men udda
+
+        // Act
+        var response = await _httpClient.PostAsync($"/api/Tournaments/{tournamentId}/draw", null);
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Contains("jämnt", message);   // LÄR: rätt ANLEDNING – "för få" ger också 400, för att särskilja vilket 400 som är för detta tests resultat.
+    }
 
 }
