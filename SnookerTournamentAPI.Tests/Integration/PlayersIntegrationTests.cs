@@ -64,6 +64,7 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
 
     // Integrationstest 2 · KRAV-01
     // Test case: a player with a unique email can be registered
+    // Endpoint: POST /api/Players
     // Type: Happy path (positivt test) · Integration test (integrationstest)
     // Preconditions: empty database, no player with unique@example.com exists
     // Test data: a new player with unique@example.com

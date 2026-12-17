@@ -19,6 +19,27 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         _testWebApplicationFactory.ResetDatabase(); // LÄR: känt läge före varje test (metoden i fabriken)
     }
 
+    // LÄR: hjälpmetod – skapar en spelare via API:t och returnerar databasens id
+    private async Task<int> CreatePlayerAsync(string firstName, string lastName, string email)
+    {
+        // LÄR: objektinitierare { } – Player har ingen konstruktor med parametrar
+        var newPlayer = new Player
+        {
+            FirstName = firstName,   // LÄR: vänster = egenskapen i Player, höger = parametern som kom in
+            LastName = lastName,
+            Email = email
+
+        };
+
+        var response = await _httpClient.PostAsJsonAsync("/api/Players", newPlayer);
+        response.EnsureSuccessStatusCode(); // LÄR: guard – stoppar här om spelaren inte skapades
+
+        // LÄR: läs spelaren som API:t sparade – den har fått id av databasen
+        var createdPlayer = await response.Content.ReadFromJsonAsync<Player>();
+
+        return createdPlayer!.Id; // LÄR: ! = "jag lovar att den inte är null" (guard ovan har redan kollat svaret)
+    }
+
     // Integrationstest 3 · KRAV-04
     // Test case: the same player cannot be registered twice for the same tournament
     // Endpoint: POST /api/Tournaments/{id}/registrations
@@ -28,4 +49,24 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
     // Test data: tournament "Test Open", player Registered Player (registered@example.com)
     // Expected result: 409 Conflict "Spelaren är redan anmäld."
     // TDD role: Regression test (skyddande) · verified with deliberate bug
+    [Fact]
+    [Trait("Requirement", "KRAV-04")]
+    public async Task RegisterPlayerAsync_PlayerAlreadyRegisteredInActualTournament_ReturnsAlreadyRegistered()
+    {
+        // Arrange
+        // förutsättning 1 – via DbContext (vägskäl 11)
+        var tournamentId = _testWebApplicationFactory.CreateTournament("Test Open");
+        // förutsättning 2 – via API:t
+        var playerId = await CreatePlayerAsync("Registered", "Player", "registered@example.com"); // LÄR: $"…{x}…" = stränginterpolering, id:t hamnar i URL:en (route)
+
+        var firstRegistration = await _httpClient.PostAsJsonAsync($"/api/Tournaments/{tournamentId}/registrations", playerId); // LÄR: body = bara talet, eftersom controllern tar [FromBody] int playerId
+
+        firstRegistration.EnsureSuccessStatusCode(); // LÄR: guard – förutsättning 3 måste ha lyckats
+
+        // Act
+        var response = await _httpClient.PostAsJsonAsync($"/api/Tournaments/{tournamentId}/registrations", playerId); // LÄR: SAMMA spelare, SAMMA turnering, andra gången
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); // LÄR: förväntat först, faktiskt sedan
+    }
 }
