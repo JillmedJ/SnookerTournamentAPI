@@ -77,11 +77,11 @@ public class PlayersIntegrationTests : IClassFixture<TestWebApplicationFactory>
     // Integrationstest 2 · KRAV-01
     // Test case: a player with a unique email can be registered
     // Type: Happy path (positivt test) · Integration test (integrationstest)
-    // Preconditions: empty database, no players with the same email exists
+    // Preconditions: empty database, no player with unique@example.com exists
     // Test data: a new player with unique@example.com
     // Expected result: 201 Created
     // TDD role: Regression test (skyddande) · verified with deliberate bug
-    // LÄR:TDD role forts. koden finns nämligen redan, vilket innebär att det blir grönt direkt (ej rött, då hade det varit drivande)
+    // LÄR: TDD role forts. koden finns nämligen redan, vilket innebär att det blir grönt direkt (ej rött, då hade det varit drivande)
     [Fact]
     public async Task PostPlayer_UniqueEmail_ReturnsCreated()
     {
