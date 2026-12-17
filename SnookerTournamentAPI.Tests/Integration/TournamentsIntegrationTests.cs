@@ -115,4 +115,39 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         var message = await response.Content.ReadAsStringAsync(); // LÄR: svarets body som text
         Assert.Contains("Turneringen är full", message);  // LÄR: rätt ANLEDNING – inte "redan anmäld", som också ger 409
     }
+
+    // Integrationstest 5 · KRAV-06
+    // Test case: the players registered for a tournament can be retrieved, and only those players
+    // Endpoint: GET /api/Tournaments/{id}/players
+    // Type: Happy path (positive test) · Integration test (integrationstest)
+    // Preconditions: two tournaments exist, with one registered player each
+    // Test data: tournament "Test Open" with registered@example.com, tournament "Other Open" with other@example.com
+    // Expected result: 200 OK, the list contains registered@example.com but not other@example.com
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
+    [Fact]
+    [Trait("Requirement", "KRAV-06")]
+    public async Task GetPlayers_PlayersRegistrated_ReturnsOnlyPlayersInTournament()
+    {
+        // Arrange
+        var tournamentId = _testWebApplicationFactory.CreateTournament("Test Open");
+        var otherTournamentId = _testWebApplicationFactory.CreateTournament("Other Open");   // LÄR: en andra turnering → prövar filtret
+
+        var registeredPlayerId = await CreatePlayerAsync("Registered", "Player", "registered@example.com");
+        var otherPlayerId = await CreatePlayerAsync("Other", "Player", "other@example.com");
+
+        (await PostRegistrationAsync(tournamentId, registeredPlayerId)).EnsureSuccessStatusCode();     // LÄR: guard direkt på svaret
+        (await PostRegistrationAsync(otherTournamentId, otherPlayerId)).EnsureSuccessStatusCode();
+
+        // Act
+        var response = await _httpClient.GetAsync($"/api/Tournaments/{tournamentId}/players");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var players = await response.Content.ReadFromJsonAsync<List<Player>>();   // LÄR: JSON-lista → List<Player> alltså en lista med Players blir en Json-lista
+        var emails = players!.Select(player => player.Email).ToList();          // LÄR: plocka ut bara e-posten (LINQ)
+
+        Assert.Contains("registered@example.com", emails);      // LÄR: rätt spelare finns med
+        Assert.DoesNotContain("other@example.com", emails);     // LÄR: fel turnerings spelare finns INTE med
+    }
 }
