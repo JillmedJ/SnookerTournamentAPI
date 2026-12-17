@@ -301,7 +301,7 @@ public class TournamentServiceTests
     // Preconditions: player 14 exists, the tournament mock returns null for id 9999
     // Test data: nonExistingTournamentId 9999, playerId 14
     // Expected result: AddRegistrationAsync is never called (Verify Times.Never)
-    // TDD role: Regression test (skyddande) · not yet verified with deliberate bug (the test was empty when first committed)
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
     [Trait("Requirement", "KRAV-03")]
     public async Task RegisterPlayerAsync_TournamentDoesNotExist_DoesNotAddRegistration()
