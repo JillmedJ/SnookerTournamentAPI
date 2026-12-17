@@ -100,7 +100,7 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
     // Expected result: 409 Conflict "Turneringen är full."
     // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
-    [Trait("Reqirement", "KRAV-05")]
+    [Trait("Requirement", "KRAV-05")]
     public async Task PostRegistration_TournamentIsFull_ReturnsConflict()
     {
         // Arrange
@@ -209,6 +209,29 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
         Assert.Contains("jämnt", message);   // LÄR: rätt ANLEDNING – "för få" ger också 400, för att tydliggöra/koppla ihop vilket 400 som är för detta tests resultat.
     }
 
+    // Integrationstest 9 · KRAV-03
+    // Test case: a player who does not exist cannot be registered for a tournament
+    // Endpoint: POST /api/Tournaments/{id}/registrations
+    // Type: Error handling (felhantering) · Negative test (negativt test) · Integration test (integrationstest)
+    // Preconditions: one tournament exists, no player with id 9999 exists
+    // Test data: tournament "Test Open", nonExistingPlayerId 9999
+    // Expected result: 404 Not Found "Spelaren finns inte."
+    // TDD role: Regression test (skyddande) · verified with deliberate bug
+    [Fact]
+    [Trait("Requirement", "KRAV-03")]
+    public async Task PostRegistration_PlayerDoesNotExist_ReturnsNotFound()
+    {
+        // Arrange
+        var tournamentId = _testWebApplicationFactory.CreateTournament("Test Open");   // LÄR: turneringen finns → spelaren är det ENDA som saknas
+        const int nonExistingPlayerId = 9999;
 
+        // Act
+        var response = await PostRegistrationAsync(tournamentId, nonExistingPlayerId);
 
+        // Assert
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+
+        var message = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Spelaren finns inte", message);   // LÄR: rätt ANLEDNING – "Turneringen finns inte" ger också 404
+    }
 }
