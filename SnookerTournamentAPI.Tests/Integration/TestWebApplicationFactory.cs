@@ -1,8 +1,9 @@
 using Microsoft.AspNetCore.Hosting;             // LÄR: IWebHostBuilder (bygger värden som kör API:t)
 using Microsoft.AspNetCore.Mvc.Testing;         // LÄR: WebApplicationFactory, från paketet Mvc.Testing
-using Microsoft.EntityFrameworkCore;            // LÄR: DbContextOptions och till ResetDatabased()
-using Microsoft.Extensions.DependencyInjection; // LÄR: ConfigureServices, Remove och till ResetDatabased()
-using SnookerTournamentAPI.Data;                // LÄR: ApplicationDbContext
+using Microsoft.EntityFrameworkCore;            // LÄR: DbContextOptions och till ResetDatabase()
+using Microsoft.Extensions.DependencyInjection; // LÄR: ConfigureServices, Remove och till ResetDatabase()
+using SnookerTournamentAPI.Data;
+using SnookerTournamentAPI.Models;                // LÄR: ApplicationDbContext och för Tournament
 
 namespace SnookerTournamentAPI.Tests.Integration;
 
@@ -53,5 +54,19 @@ public class TestWebApplicationFactory : WebApplicationFactory<Program>
         context.TournamentRegistrations.ExecuteDelete();
         context.Players.ExecuteDelete();
         context.Tournaments.ExecuteDelete();
+    }
+
+    // LÄR: skapar en turnering DIREKT i testdatabasen, eftersom API:t saknar POST för turneringar
+    // LÄR: (inget krav på det → out of scope). Returnerar id:t som databasen gav turneringen.
+    public int CreateTournament(string name)
+    {
+        using var scope = Services.CreateScope();
+        var contect = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+        var tournament = new Tournament { Name = name };
+        contect.Tournaments.Add(tournament);
+        contect.SaveChanges(); // LÄR: här sparas den, och EF Core fyller i tournament.Id
+
+        return tournament.Id;
     }
 }
