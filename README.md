@@ -29,8 +29,9 @@ Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturn
    ```
 
 2. Öppna `SnookerTournamentAPI.slnx` i Visual Studio.
-3. Starta **SnookerTournamentAPI** med profilen `http` eller `https`.
-4. Öppna Swagger. Med `http`-profilen är adressen:
+3. Kontrollera att **SnookerTournamentAPI** är startprojekt. Visual Studio kan välja testprojektet första gången lösningen öppnas. Högerklicka i så fall på **SnookerTournamentAPI** i Solution Explorer och välj **Set as Startup Project**.
+4. Välj profilen `http` eller `https` i listan bredvid den gröna startknappen och starta.
+5. Öppna Swagger. Med `http`-profilen är adressen:
 
    **http://localhost:5233/swagger**
 
