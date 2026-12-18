@@ -100,6 +100,24 @@ For KRAV-07, the classes are tested with `[Theory]` and the values 6, 7, 9 and 1
 
 There are 40 test runs because the two `[Theory]` tests (TC-29 and TC-32) run four times each.
 
+### 5.3 Example: API test linked to a requirement
+
+**Test:** TC-28, `GetPlayers_PlayersRegistered_ReturnsOnlyPlayersInTournament` (integration test).
+
+**Requirement:** KRAV-06, retrieve all players registered for a specific tournament.
+
+**Acceptance criterion (8.1):** only the players registered for the given tournament are returned.
+
+**What the test does:**
+1. Creates two tournaments directly in the test database, and two players through the API (`POST /api/players`).
+2. Registers one player in each tournament (`POST /api/tournaments/{id}/registrations`).
+3. Retrieves the players of the first tournament (`GET /api/tournaments/{id}/players`).
+4. Asserts `200 OK`, that the registered player is in the list (`Assert.Contains`) and that the player from the other tournament is not (`Assert.DoesNotContain`).
+
+**Parts of the system that work together:** routing and model binding → `TournamentsController` → `TournamentService` → `TournamentRepository` (the real database query) → the test database → the JSON response.
+
+**Why an integration test:** the unit test for the same requirement (TC-26) replaces the repository with a mock, so it cannot see whether the database query filters on the right tournament. TC-28 runs the real query. When a deliberate bug was added to the repository's filter, only TC-28 failed. All unit tests stayed green.
+
 ## 6. Test data
 
 **Unit tests:**
