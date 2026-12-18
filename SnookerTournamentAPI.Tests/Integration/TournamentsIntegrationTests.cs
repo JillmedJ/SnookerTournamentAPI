@@ -132,7 +132,7 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
     // TDD role: Regression test (skyddande) · verified with deliberate bug
     [Fact]
     [Trait("Requirement", "KRAV-06")]
-    public async Task GetPlayers_PlayersRegistrated_ReturnsOnlyPlayersInTournament()
+    public async Task GetPlayers_PlayersRegistered_ReturnsOnlyPlayersInTournament()
     {
         // Arrange
         var tournamentId = _testWebApplicationFactory.CreateTournament("Test Open");
