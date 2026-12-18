@@ -89,6 +89,9 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
 
         // Assert
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode); // LÄR: förväntat först, faktiskt sedan
+
+        var message = await response.Content.ReadAsStringAsync(); // LÄR: svarets body som text
+        Assert.Contains("redan anmäld", message);                // LÄR: 409 kan också betyda "full" – texten visar att det är RÄTT skäl
     }
 
     // Integrationstest 4 · KRAV-05
