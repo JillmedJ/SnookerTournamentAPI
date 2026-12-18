@@ -25,7 +25,7 @@ Det som inte bryter mot något krav redovisas som **observationer** och påverka
 
 | Krav | Resultat | Kommentar |
 |---|---|---|
-| **KRAV-01** Registrera spelare, unik e-post | Godkänd | Spelare kan registreras, och en e-postadress som redan finns nekas med `409 Conflict`, även när bara versalerna skiljer. **Grund:** 6 testfall: 4 enhetstester (TC-01–TC-04) och 2 integrationstester (TC-05–TC-06). Manuellt test i Swagger 2026-12-09 (201 för ny e-post, 409 för dubbletter). Felet FR-01 (FR = felrapport; dubbletter kunde sparas) hittades och rättades under arbetet, se `felrapport-FR-01.md`. |
+| **KRAV-01** Registrera spelare, unik e-post | Godkänd | Spelare kan registreras, och en e-postadress som redan finns nekas med `409 Conflict`, även när bara versalerna skiljer. **Grund:** 6 testfall: 4 enhetstester (TC-01–TC-04) och 2 integrationstester (TC-05–TC-06). Manuellt test i Swagger 2026-12-09 (201 för ny e-post, 409 för dubbletter). Felet FR-01 (FR = felrapport; dubbletter kunde sparas) hittades och rättades under arbetet, se `felrapport-FR-01.md`. Kravet säger att en spelare ska *innehålla* Id, FirstName, LastName och Email, vilket `Player` gör. Att fälten är ifyllda och att e-posten har rätt format kontrolleras inte, se observation O6 och O7. |
 | **KRAV-02** Hämta spelare | Godkänd | Alla spelare och en enskild spelare via id kan hämtas. Ett id som inte finns ger `404 Not Found`. **Grund:** 5 testfall: 4 enhetstester (TC-07–TC-10) och 1 integrationstest (TC-11). Manuellt test i Swagger 2026-12-09 (200 för listan, 200 för en spelare, 404 för okänt id). |
 | **KRAV-03** Anmälan till turnering | Godkänd | En registrerad spelare kan anmälas. En spelare eller turnering som inte finns ger `404 Not Found`, och ingen anmälan sparas. **Grund:** 6 testfall: 5 enhetstester (TC-12–TC-16) och 1 integrationstest (TC-17). Manuellt test i Swagger 2026-12-10 (200, 404, 404). |
 | **KRAV-04** Ingen dubbelanmälan | Godkänd | Ett nytt försök att anmäla samma spelare till samma turnering nekas med `409 Conflict`. Samma spelare kan fortfarande anmälas till en annan turnering. **Grund:** 4 testfall: 3 enhetstester (TC-18–TC-20) och 1 integrationstest (TC-21). Manuellt test i Swagger efter rättelsen (409, 200, 409). Regeln saknades från början: före rättelsen kunde samma spelare anmälas två gånger (Swagger + SQL). Den byggdes med TDD (RED `2ce79d0` → GREEN `9b67d22`). |
@@ -44,6 +44,8 @@ Observationerna bryter inte mot något krav. De lämnas som förbättringsförsl
 | O3 | KRAV-07 | Kravets exempel visar spelarnamn i matcherna (*"Ronnie O'Sullivan – Robert Johansson"*), men API:t returnerar spelarnas id (`Player1Id`, `Player2Id`). Exemplet är ett exempel och inget krav. | Returnera spelarnas namn i lottningssvaret, om beställaren vill det. |
 | O4 | Utanför kraven | `GET /api/Tournaments/{id}` visar alltid en tom lista med anmälningar (`registrations: []`), även när spelare är anmälda. | Ta med anmälningarna när turneringen hämtas, eller ta bort fältet ur svaret. |
 | O5 | KRAV-01, KRAV-04 | Utvecklingsdatabasen (`SnookerMatchDb`) innehåller fortfarande dubbletter från tiden före rättelserna. Det är gammal data och inget fel i koden. | Rensa dubbletterna innan databasen används på riktigt. |
+| O6 | KRAV-01 | En spelare kan registreras med tomt eller saknat förnamn eller efternamn (`201 Created`). Ett fält som saknas i JSON får startvärdet `string.Empty`, och ramverkets automatiska validering kontrollerar bara `null`. Upptäckt genom utforskande test i Swagger 2026-12-18. Kravet säger att spelaren ska *innehålla* fälten, inte att de ska vara ifyllda. | Neka tomma namn, till exempel med ett uttryckligt `[Required]` på modellen (som också nekar tom text) eller en regel i `PlayerService`. |
+| O7 | KRAV-01 | E-postens format kontrolleras inte: `abc` godtas (`201 Created`). Unikhetsregeln fungerar ändå: `abc` och `ABC` en andra gång ger `409 Conflict`. Upptäckt i Swagger 2026-12-18. | Kontrollera formatet, till exempel med `[EmailAddress]`. |
 
 ## Begränsningar i testningen
 
@@ -57,6 +59,6 @@ Observationerna bryter inte mot något krav. De lämnas som förbättringsförsl
 
 **Resultat.** Alla sju krav (KRAV-01–KRAV-07) är **godkända**. Under arbetet hittades och rättades tre fel: dubbletter av e-postadresser (FR-01), dubbelanmälan till samma turnering och en krasch vid lottning med för få spelare. Alla tre är omtestade både automatiskt och manuellt.
 
-**Observationer.** Fem observationer (O1–O5) påverkar inte kravuppfyllnaden, men de rekommenderas som förbättringar i en senare version.
+**Observationer.** Sju observationer (O1–O7) påverkar inte kravuppfyllnaden, men de rekommenderas som förbättringar i en senare version.
 
 **Slutsats.** Systemet uppfyller kravspecifikationen och **kan godkännas**.
