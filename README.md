@@ -1,90 +1,129 @@
 # Snooker Tournament API
 
-Startprojekt för den individuella examinationen i **Testdriven utveckling (TDD)** – Systemutvecklare .NET, Systementor AB.
+Individuell examination i kursen **Testdriven utveckling (TDD)**, YH-utbildningen Systemutvecklare .NET.
 
-Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturneringar och tävlingsanmälningar. En del funktionalitet är redan implementerad. Andra affärsregler är avsiktligt ofärdiga och ska utvecklas och testas utifrån den separata inlämningsuppgiften.
+Projektet är ett **ASP.NET Core Web API** för att hantera spelare, snookerturneringar, anmälningar och lottning. Det bygger på [startprojektet från Systementor AB](https://github.com/robertjohansson-sys/SnookerTournamentAPI). Jag har testat den befintliga funktionaliteten och byggt de affärsregler som saknades med testdriven utveckling.
 
 ## Tekniker
 
 - .NET 8 / ASP.NET Core Web API
-- Entity Framework Core med SQL Server
-- Code First och migrations
-- Dependency Injection (DI)
-- Controllers, services och repositories
-- Swagger för manuell API-testning
+- Entity Framework Core med SQL Server (Code First och migrations)
+- Dependency Injection, controllers, services och repositories
+- Swagger för manuell testning
+- xUnit och Moq för enhetstester
+- `WebApplicationFactory` och en separat testdatabas för integrationstester
 
 ## Förutsättningar
 
-- .NET 8 SDK och exempelvis Visual Studio
-- En lokalt installerad och startad **SQL Server** som kan nås via `localhost`
-- Behörighet att skapa databasen med Windows-autentisering
+- .NET 8 (projekten använder `net8.0`)
+- Visual Studio, eller ett .NET SDK som kan läsa lösningsfilen `.slnx` (.NET SDK 9.0.200 eller senare)
+- En lokalt installerad och **startad SQL Server** som nås via `localhost`
+- Behörighet att skapa databaser med Windows-autentisering
 
 ## Kom igång
 
 1. Klona repositoryt:
 
    ```bash
-   git clone https://github.com/robertjohansson-sys/SnookerTournamentAPI.git
+   git clone https://github.com/JillmedJ/SnookerTournamentAPI.git
    ```
 
 2. Öppna `SnookerTournamentAPI.slnx` i Visual Studio.
-3. Kontrollera anslutningssträngen i `SnookerTournamentAPI/appsettings.json`:
-
-   ```text
-   Server=localhost;Database=SnookerMatchDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True
-   ```
-
-4. Starta **SnookerTournamentAPI** med utvecklingsprofilen `http` eller `https`.
-5. Öppna Swagger. Med `http`-profilen är adressen normalt:
+3. Starta **SnookerTournamentAPI** med profilen `http` eller `https`.
+4. Öppna Swagger. Med `http`-profilen är adressen:
 
    **http://localhost:5233/swagger**
 
-Vid uppstart använder `DataInitializer` Entity Framework Cores `MigrateAsync()` för att applicera befintliga migrations och skapa databasen om den saknas. Därefter läggs grunddata in om respektive tabell är tom. Det behövs därför normalt inte något manuellt `Update-Database` för det medföljande databasschemat.
+Anslutningssträngen i `SnookerTournamentAPI/appsettings.json` är:
 
-**Obs:** SQL Server måste vara installerad, igång och tillgänglig. Om din instans inte heter `localhost` behöver anslutningssträngen anpassas.
+```text
+Server=localhost;Database=SnookerMatchDb;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=True
+```
+
+Vid uppstart kör `DataInitializer` Entity Framework Cores `MigrateAsync()`. Databasen `SnookerMatchDb` skapas och migreras då automatiskt, så inget manuellt `Update-Database` behövs. Ingen kod behöver ändras.
+
+## Köra testerna
+
+**I terminalen**, i mappen där `SnookerTournamentAPI.slnx` ligger:
+
+```bash
+dotnet test
+```
+
+Förväntat resultat: **40 gröna testkörningar** (34 testfall, varav två `[Theory]` som körs fyra gånger var).
+
+Med ett äldre .NET SDK som inte kan läsa `.slnx` kan testprojektet köras direkt:
+
+```bash
+dotnet test SnookerTournamentAPI.Tests
+```
+
+**I Visual Studio:** öppna **Test Explorer** (Test → Test Explorer) och välj **Run All**. Med **Group By → Traits** grupperas testerna per krav.
+
+**Köra testerna för ett enskilt krav:** varje test är märkt med `[Trait("Requirement", "KRAV-0X")]`.
+
+```bash
+dotnet test --filter "Requirement=KRAV-05"
+```
+
+**Om testdatabasen:**
+- Integrationstesterna använder en egen databas, `SnookerMatchDb_Test`. Den skapas automatiskt första gången testerna körs.
+- Tabellerna töms före varje integrationstest, så varje test börjar från ett känt läge.
+- Testerna läser och ändrar aldrig utvecklingsdatabasen `SnookerMatchDb`.
+- **SQL Server måste vara igång.** Annars misslyckas alla integrationstester, fast koden är rätt.
+
+## Projektets struktur
+
+| Mapp | Innehåll |
+|---|---|
+| `SnookerTournamentAPI/` | Applikationen: controllers, services, repositories, modeller och migrations |
+| `SnookerTournamentAPI.Tests/Unit/` | Enhetstester av affärsreglerna i services (med Moq) |
+| `SnookerTournamentAPI.Tests/Integration/` | Integrationstester via HTTP mot testdatabasen |
+| `docs/` | Testplan, acceptansbedömning och felrapport |
 
 ## Grunddata
 
-Vid första uppstart skapas bland annat turneringen **Karlstad Snooker Open** och nio spelare, exempelvis Ronnie O'Sullivan, Judd Trump och Mark Selby. Spelarna är inte automatiskt anmälda till turneringen.
+Vid första uppstart skapas bland annat turneringen **Karlstad Snooker Open** och nio spelare, till exempel Ronnie O'Sullivan, Judd Trump och Mark Selby. Spelarna är inte anmälda till turneringen från början.
 
-Grunddata är till för manuell kontroll i Swagger. Automatiserade tester ska skapa och isolera sin egen testdata.
+Grunddatan är till för manuell testning i Swagger. De automatiska testerna skapar sin egen testdata.
 
 ## API-endpoints
 
-| Metod | Endpoint | Beskrivning |
-|---|---|---|
-| GET | `/api/players` | Hämta alla spelare |
-| GET | `/api/players/{id}` | Hämta spelare med ID |
-| POST | `/api/players` | Registrera spelare |
-| GET | `/api/tournaments` | Hämta turneringar |
-| GET | `/api/tournaments/{id}` | Hämta turnering med ID |
-| POST | `/api/tournaments/{id}/registrations` | Anmäl en spelare till turneringen |
-| GET | `/api/tournaments/{id}/players` | Hämta turneringens deltagare |
-| POST | `/api/tournaments/{id}/draw` | Lotta deltagare till matcher (**inte implementerad än**) |
+| Metod | Endpoint | Krav | Svar |
+|---|---|---|---|
+| POST | `/api/players` | KRAV-01 | 201 Created, eller 409 Conflict om e-postadressen redan finns (även med andra versaler) |
+| GET | `/api/players` | KRAV-02 | 200 OK med alla spelare |
+| GET | `/api/players/{id}` | KRAV-02 | 200 OK, eller 404 Not Found |
+| POST | `/api/tournaments/{id}/registrations` | KRAV-03, 04, 05 | 200 OK, 404 om spelaren eller turneringen inte finns, 409 om spelaren redan är anmäld eller turneringen är full (16) |
+| GET | `/api/tournaments/{id}/players` | KRAV-06 | 200 OK med turneringens anmälda spelare |
+| POST | `/api/tournaments/{id}/draw` | KRAV-07 | 200 OK med matcherna, eller 400 Bad Request vid färre än 8 eller ett udda antal spelare |
+| GET | `/api/tournaments` | – | 200 OK med alla turneringar |
+| GET | `/api/tournaments/{id}` | – | 200 OK, eller 404 Not Found |
 
-Vid anmälan tar `POST /api/tournaments/{id}/registrations` emot ett **heltal** (`playerId`) som JSON i request body, till exempel `1` – inte ett objekt som `{ "playerId": 1 }`.
+Vid anmälan tar `POST /api/tournaments/{id}/registrations` emot ett **heltal** (`playerId`) som JSON i request body, till exempel `1`, och inte ett objekt som `{ "playerId": 1 }`.
 
-## Vad återstår i examinationsuppgiften?
+## Vad jag har gjort
 
-Följ den separata **inlämningsuppgiften** för fullständig kravspecifikation, G/VG-kriterier och dokumentation.
+**Byggt med TDD** (affärsreglerna saknades i startprojektet):
+- **KRAV-01:** samma e-postadress kan inte registreras två gånger, oavsett versaler.
+- **KRAV-04:** samma spelare kan inte anmälas två gånger till samma turnering.
+- **KRAV-05:** högst 16 deltagare per turnering.
+- **KRAV-07:** lottning med minst 8 spelare och ett jämnt antal. Spelarna slumpas och paras två och två.
 
-Startprojektet innehåller medvetet ofärdiga funktioner:
+Varje regel har en commit för RED (ett test som misslyckas) och en för GREEN (koden som får testet att gå igenom), så arbetsgången syns i Git-historiken.
 
-- **KRAV-01:** Förhindra registrering av spelare med samma e-postadress.
-- **KRAV-04:** Förhindra att en spelare anmäls två gånger till samma turnering.
-- **KRAV-05:** Begränsa antalet deltagare till 16 per turnering.
-- **KRAV-07:** Implementera lottning och hantering av otillåtna lottningar.
+**Testat som befintlig kod:** KRAV-02, KRAV-03 och KRAV-06.
 
-Studenterna ska även verifiera befintlig funktionalitet, skriva enhetstester och integrationstester samt dokumentera testresultat enligt inlämningsuppgiften.
+**Testerna i siffror:** 34 testfall, 25 enhetstester och 9 integrationstester. Alla krav har tester på båda nivåerna. Varje test har setts misslyckas minst en gång, antingen i RED-steget eller med en medvetet inlagd bugg.
 
-## Testning
+## Dokumentation
 
-Enhetstester kan isolera serviceberoenden genom att mocka repositoryinterfaces, exempelvis med **Moq**.
+| Dokument | Innehåll |
+|---|---|
+| [Testplan](docs/testplan.md) (engelska) | Vad som testas, hur, testmiljö, risker, acceptanskriterier och alla testfall |
+| [Acceptansbedömning](docs/acceptansbedomning.md) | Bedömning av KRAV-01–KRAV-07 utifrån testresultaten |
+| [Felrapport FR-01](docs/felrapport-FR-01.md) | Samma e-postadress kunde registreras flera gånger (rättad) |
 
-Integrationstester ska testa API:t genom HTTP-anrop och använda en **separat, isolerad testdatabas**. De får inte använda eller ändra `SnookerMatchDb`. En möjlig lösning är `WebApplicationFactory` med SQLite InMemory eller en separat SQL Server-testdatabas. Startprojektets automatiska databasinitiering behöver hanteras korrekt i testmiljön.
+## Kända begränsningar
 
-Eventuella testprojekt skapas som en del av examinationen. Följ uppgiftens instruktioner och bedömningskriterier.
-
-## Viktigt
-
-Detta är ett **startprojekt**, inte en färdig lösning. Vissa endpoints kan returnera fel eller tillåta beteenden som strider mot kravspecifikationen. Det är avsiktligt och ska åtgärdas genom testdriven utveckling.
+Alla krav är godkända. Några saker bryter inte mot något krav men kan förbättras, till exempel att en turnering som inte finns ger en tom lista i stället för 404. Se *Observationer* och *Begränsningar i testningen* i [acceptansbedömningen](docs/acceptansbedomning.md) och *Risks* i [testplanen](docs/testplan.md).
