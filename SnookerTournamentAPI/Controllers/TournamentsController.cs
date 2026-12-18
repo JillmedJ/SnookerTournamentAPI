@@ -52,7 +52,7 @@ namespace SnookerTournamentAPI.Controllers
                 RegistrationResult.PlayerNotFound =>
                     NotFound("Spelaren finns inte."),
 
-                RegistrationResult.TournamentNotFound => // => är i detta fall inte lambda utan innebär "blir"
+                RegistrationResult.TournamentNotFound =>
                     NotFound("Turneringen finns inte."),
 
                 RegistrationResult.AlreadyRegistered =>
