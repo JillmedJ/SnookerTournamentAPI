@@ -82,7 +82,6 @@ namespace SnookerTournamentAPI.Controllers
             var result =
                 await _tournamentService.DrawMatchesAsync(id);
 
-            // LÄR: samma mönster som Register: status → statuskod.
             return result.Status switch
             {
                 DrawStatus.Success => Ok(result.Matches),
