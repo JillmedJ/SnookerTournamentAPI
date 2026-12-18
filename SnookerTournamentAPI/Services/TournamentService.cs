@@ -49,13 +49,11 @@ namespace SnookerTournamentAPI.Services
                 return RegistrationResult.PlayerNotFound;
             }
 
-            // KRAV-04: Förhindra dubbelanmälan.
             if (await _tournamentRepository.IsPlayerRegisteredAsync(tournamentId, playerId))
             {
                 return RegistrationResult.AlreadyRegistered;
             }
 
-            // KRAV-05: Maximalt 16 deltagare.
             var registrationCount = await _tournamentRepository.GetRegistrationCountAsync(tournamentId);
 
             if (registrationCount >= MaxParticipants)
@@ -83,13 +81,11 @@ namespace SnookerTournamentAPI.Services
         {
             var players = await _tournamentRepository.GetPlayersAsync(tournamentId);
 
-            // KRAV-07: minst 8 spelare
             if (players.Count < MinPlayersForDraw)
             {
                 return new DrawResult { Status = DrawStatus.NotEnoughPlayers };
             }
 
-            // KRAV-07: jämnt antal, så att alla får en motståndare.
             if (players.Count % 2 != 0)
             {
                 return new DrawResult { Status = DrawStatus.OddNumberOfPlayers };

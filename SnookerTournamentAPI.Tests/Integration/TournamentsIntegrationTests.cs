@@ -67,9 +67,7 @@ public class TournamentsIntegrationTests : IClassFixture<TestWebApplicationFacto
     public async Task RegisterPlayerAsync_PlayerAlreadyRegisteredInActualTournament_ReturnsAlreadyRegistered()
     {
         // Arrange
-        // förutsättning 1 – via DbContext (vägskäl 11)
         var tournamentId = _testWebApplicationFactory.CreateTournament("Test Open");
-        // förutsättning 2 – via API:t
         var playerId = await CreatePlayerAsync("Registered", "Player", "registered@example.com");
 
         var firstRegistration = await PostRegistrationAsync(tournamentId, playerId);

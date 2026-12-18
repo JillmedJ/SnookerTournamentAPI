@@ -47,7 +47,6 @@ public class PlayerServiceTests
         await _playerService.CreateAsync(player);
 
         // Assert
-        // Dubbletten får aldrig sparas.
         _playerRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Player>()),
             Times.Never);
@@ -139,7 +138,6 @@ public class PlayerServiceTests
             .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
 
-        // Medvetet stort S: det är det här testet handlar om.
         var player = new Player
         {
             FirstName = "New",

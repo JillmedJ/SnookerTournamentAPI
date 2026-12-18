@@ -13,7 +13,7 @@ namespace SnookerTournamentAPI.Repositories
             _context = context;
         }
 
-        public async Task<List<Tournament>> GetAllAsync() // ? = här ställs frågorna till databasen
+        public async Task<List<Tournament>> GetAllAsync()
         {
             return await _context.Tournaments.ToListAsync();
         }
