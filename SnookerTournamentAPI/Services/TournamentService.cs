@@ -6,13 +6,11 @@ namespace SnookerTournamentAPI.Services
 {
     public class TournamentService : ITournamentService
     {
-        // LÄR: KRAV-07: minsta antal spelare för lottning.
         private const int MinPlayersForDraw = 8;
 
         private readonly ITournamentRepository _tournamentRepository;
         private readonly IPlayerRepository _playerRepository;
 
-        // LÄR: gränsen på ett ställe, i stället för ett "magiskt tal" 16 mitt i koden.
         private const int MaxParticipants = 16;
 
         public TournamentService(ITournamentRepository tournamentRepository,
@@ -58,7 +56,6 @@ namespace SnookerTournamentAPI.Services
             }
 
             // KRAV-05: Maximalt 16 deltagare.
-            // LÄR: count = antal som REDAN är anmälda, innan den nya. Vid 16 är alla platser tagna.
             var registrationCount = await _tournamentRepository.GetRegistrationCountAsync(tournamentId);
 
             if (registrationCount >= MaxParticipants)
@@ -87,15 +84,12 @@ namespace SnookerTournamentAPI.Services
             var players = await _tournamentRepository.GetPlayersAsync(tournamentId);
 
             // KRAV-07: minst 8 spelare
-            // LÄR: "minst 8" → neka om FÄRRE än 8 (< inte <=).
             if (players.Count < MinPlayersForDraw)
             {
-                // LÄR: Matches behöver inte anges, = new() i DrawResult ger en tom lista.
                 return new DrawResult { Status = DrawStatus.NotEnoughPlayers };
             }
 
             // KRAV-07: jämnt antal, så att alla får en motståndare.
-            // LÄR: % (modulo) = resten vid division. Udda tal har resten 1 vid delning med 2.
             if (players.Count % 2 != 0)
             {
                 return new DrawResult { Status = DrawStatus.OddNumberOfPlayers };
@@ -105,21 +99,17 @@ namespace SnookerTournamentAPI.Services
 
             await _tournamentRepository.AddMatchesAsync(matches);
 
-            // LÄR: status och matcher i ett paket, som controllern packar upp.
-            // LÄR: new är objektinitierare skapar och fyller objektet
             return new DrawResult { Status = DrawStatus.Success, Matches = matches };
         }
 
         private List<Match> CreateDraw(int tournamentId, List<Player> players)
         {
-            // LÄR: steg 1, blanda. Varje spelare får ett slumptal och sorteras efter det.
             var shuffledPlayers = players
                 .OrderBy(player => Random.Shared.Next())
                 .ToList();
 
             var matches = new List<Match>();
 
-            // LÄR: steg 2, ta två i taget. i går 0, 2, 4, 6 …
             for (int i = 0; i < shuffledPlayers.Count; i += 2)
             {
 
@@ -127,7 +117,6 @@ namespace SnookerTournamentAPI.Services
                 {
                     TournamentId = tournamentId,
                     Player1Id = shuffledPlayers[i].Id,
-                    // LÄR: i + 1 = spelaren direkt efter, alltså motståndaren.
                     Player2Id = shuffledPlayers[i + 1].Id
                 });
 

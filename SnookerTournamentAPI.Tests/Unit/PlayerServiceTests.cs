@@ -8,23 +8,15 @@ namespace SnookerTournamentAPI.Tests.Unit;
 
 public class PlayerServiceTests
 {
-    // LÄR: fält = variabler som hela testklassen når. readonly = sätts bara i konstruktorn.
     private readonly Mock<IPlayerRepository> _playerRepositoryMock;
     private readonly PlayerService _playerService;
 
-    // LÄR: konstruktorn körs före VARJE test, eftersom xUnit skapar en ny instans per test.
     public PlayerServiceTests()
     {
-        // LÄR: Mocken = en låtsasversion av IPlayerRepository, "stuntmannen" (PP 05 bild 7, 9).
-        // LÄR:    Ingen databas behövs, mocken svarar det vi bestämmer.
         _playerRepositoryMock = new Mock<IPlayerRepository>();
 
-        // LÄR: .Object = själva låtsasobjektet som skickas in i servicen (PP 05 bild 10).
-        // LÄR:    PlayerService märker ingen skillnad mot det riktiga repositoryt.
         _playerService = new PlayerService(_playerRepositoryMock.Object);
     }
-
-    // LÄR: Ordning i Arrange: 1 const, 2 testdata som Setup svarar med, 3 .Setup (instruera stuntmannen), 4 testdata som skickas in i Act. Mock och service skapas i konstruktorn.
 
     // Test 1 (1) · KRAV-01
     // Test case: a player with an email that already exists is not added
@@ -33,7 +25,6 @@ public class PlayerServiceTests
     // Test data: a new player with existing@example.com
     // Expected result: AddAsync is never called (Verify Times.Never)
     // TDD role: Test-first (drivande) · RED eb47bee → GREEN c40ae93
-    // LÄR: Testnamn = Metod_Situation_Förväntat (PP 02).
     [Fact]
     [Trait("Requirement", "KRAV-01")]
     public async Task CreateAsync_EmailAlreadyExists_DoesNotAddPlayer()
@@ -41,14 +32,10 @@ public class PlayerServiceTests
         // Arrange
         const string existingEmail = "existing@example.com";
 
-        // LÄR: Setup + ReturnsAsync = "när EmailExistsAsync anropas med den här e-posten,
-        // LÄR:    svara true", alltså e-posten finns redan i systemet (PP 05 bild 13).
-        // LÄR:    ReturnsAsync eftersom metoden är asynkron (returnerar Task<bool>).
         _playerRepositoryMock
             .Setup(repository => repository.EmailExistsAsync(existingEmail))
             .ReturnsAsync(true);
 
-        // LÄR: Testdata hör till Arrange: spelaren med en e-post som redan finns.
         var player = new Player
         {
             FirstName = "New",
@@ -57,13 +44,10 @@ public class PlayerServiceTests
         };
 
         // Act
-        // LÄR: Ett anrop: försök registrera spelaren.
         await _playerService.CreateAsync(player);
 
         // Assert
         // Dubbletten får aldrig sparas.
-        // LÄR: Verify = kontrollera vad servicen GJORDE med beroendet (PP 05 bild 11–12,
-        // LÄR:    "testa motsatsen"). It.IsAny<Player>() = "med vilken spelare som helst".
         _playerRepositoryMock.Verify(
             repository => repository.AddAsync(It.IsAny<Player>()),
             Times.Never);
@@ -81,15 +65,12 @@ public class PlayerServiceTests
     public async Task CreateAsync_UniqueEmail_AddsPlayer()
     {
         // Arrange
-        // LÄR: const = samma värde på båda ställena, så att Setup och spelaren alltid matchar + bra med const eftersom iom det blir färre tillfällen för felstavningar
         const string newEmail = "new@example.com";
 
-        // LÄR: Setup måste vara klar innan Act
         _playerRepositoryMock
             .Setup(repository => repository.EmailExistsAsync(newEmail))
             .ReturnsAsync(false);
 
-        // LÄR: Testdata hör till Arrange: en spelare med en e-post som inte finns.
         var player = new Player
         {
             FirstName = "New",
@@ -98,8 +79,6 @@ public class PlayerServiceTests
         };
 
         // Act
-        // LÄR: Anropa metoden på OBJEKTET (_playerService), inte på namnrymden eller klassen.
-        // LÄR: await eftersom CreateAsync är asynkron. Svaret sparas i actualResult och kontrolleras i Assert.
         var actualResult = await _playerService.CreateAsync(player);
 
         // Assert
@@ -187,10 +166,8 @@ public class PlayerServiceTests
     public async Task GetByIdAsync_ExistingId_ReturnsPlayer()
     {
         // Arrange
-        // LÄR: använd const för de variabler som upprepas, namnkonvention: existingId iom fokus ligger på just test av existerande id
         const int existingId = 3;
 
-        // LÄR: expectedPlayer skapas före Setup, eftersom Setup ska svara med den (allt måste finnas innan det används).
         var expectedPlayer = new Player
         {
             Id = existingId,
@@ -222,17 +199,13 @@ public class PlayerServiceTests
     public async Task GetByIdAsync_NonExistingId_ReturnsNull()
     {
         // Arrange
-        // LÄR: namnkonvention: nonExistingId istället för ex playerId
         const int nonExistingId = 9999;
 
-        // LÄR: (Player?) = cast som talar om att null är av typen Player?.
-        // LÄR: Annars vet inte Moq vilken version av ReturnsAsync som menas (tvetydigt anrop).
         _playerRepositoryMock
             .Setup(repository => repository.GetByIdAsync(nonExistingId))
             .ReturnsAsync((Player?)null);
 
         // Act
-        // LÄR: namnkonvention: actualPlayer istället för result
         var actualPlayer = await _playerService.GetByIdAsync(nonExistingId);
 
         // Assert
@@ -252,9 +225,6 @@ public class PlayerServiceTests
     {
         // Arrange
 
-        // LÄR: new List<Player> { ... } = samlingsinitierare (collection initializer).
-        // LÄR: Varje element inuti är en vanlig objektinitierare: new Player { ... }.
-        // LÄR: Elementen skiljs åt med kommatecken.
         var expectedPlayers = new List<Player>
         {
             new Player 

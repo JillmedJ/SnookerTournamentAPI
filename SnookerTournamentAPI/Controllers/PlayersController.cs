@@ -41,12 +41,10 @@ namespace SnookerTournamentAPI.Controllers
                         
             return result switch
             {
-                // LÄR: Adressen behöver ett tal (id), och svaret är spelaren. Den har fått sitt Id av EF Core, eftersom det är samma objekt (referenstyp)
                 CreatePlayerResult.Success => CreatedAtAction(nameof(GetById), new { id = player.Id }, player),
                 
                 CreatePlayerResult.EmailAlreadyExists => Conflict("E-postadressen finns redan. Försök igen med en icke redan registrerad e-postadress."),
 
-                //LÄR: _ innebär "allt annat" (discard som fångar alla värden som inte har ett eget fall, 500 svaret som ges är att server tar på sig felet (Internal Server Error)
                 _ => StatusCode(500) 
             };
         }
